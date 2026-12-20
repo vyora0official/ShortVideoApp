@@ -182,30 +182,4 @@ nav button.active{color:#fff;background:#3a2028}
     const matches=posts.filter(p=>p.title.toLowerCase().includes(q));
     $("searchResults").innerHTML=matches.length?matches.map(p=>`<div class="result" data-result="${escapeHtml(p.id)}">🎬 ${escapeHtml(p.title)}</div>`).join(""):'<div class="empty">कोई मिलता-जुलता वीडियो नहीं मिला।</div>';
   }
-  $("searchResults").addEventListener("click",e=>{
-    const item=e.target.closest("[data-result]"); if(!item)return;
-    navigate("home");
-    const card=document.querySelector(`[data-post="${CSS.escape(item.dataset.result)}"]`);
-    if(card)card.scrollIntoView({behavior:"smooth",block:"start"});
-  });
-
-  $("profileName").value=profileName;
-  $("saveProfile").addEventListener("click",()=>{
-    profileName=$("profileName").value.trim(); saveState();
-    $("profileMessage").textContent="प्रोफाइल नाम इस ब्राउज़र में सेव हो गया।";
-    renderProfile();
-  });
-  function renderProfile(){
-    $("profileName").value=profileName;
-    $("profileVideos").textContent=posts.length;
-    $("profileLikes").textContent=posts.reduce((n,p)=>n+p.likes,0);
-    $("profileVideoList").innerHTML=posts.length?posts.map(p=>`<div class="result">🎬 ${escapeHtml(p.title)} · ❤️ ${p.likes} · 💬 ${p.comments.length}</div>`).join(""):'<div class="empty">आपने अभी कोई वीडियो नहीं जोड़ा है।</div>';
-  }
-
-  loadState();
-  renderFeed();
-  renderProfile();
-})();
-</script>
-</body>
-</html>
+  $("à
