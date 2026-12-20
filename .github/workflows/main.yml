@@ -1,4 +1,5 @@
 
+
 name: Build VYORA Android APK
 
 on:
@@ -31,13 +32,13 @@ jobs:
           java-version: 21
 
       - name: Setup Android SDK
-        uses: uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@v4
 
       - name: Prepare VYORA
         run: |
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          mkdir www
+          mkdir -p www
           cp index.html www/index.html
           npx cap init VYORA com.vyora.app --web-dir=www
           npx cap add android
