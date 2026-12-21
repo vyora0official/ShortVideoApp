@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#101010">
+<title>VYORA - Short Video App</title>
+<style>
+:root{--bg:#101010;--panel:#1b1b1b;--panel2:#262626;--line:#2e2e2e;--text:#fff;--muted:#a3a3a3;--pink:#ff3155;--pink2:#ff7a45;--blue:#3aa0ff;--nav:60px}
+:root[data-theme=light]{--bg:#f6f6f7;--panel:#fff;--panel2:#ececee;--line:#dcdce0;--text:#141414;--muted:#6b6b72}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans Devanagari",Arial,sans-serif;overscroll-behavior:none}
+#app{position:fixed;inset:0;max-width:560px;margin:auto;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+#screens{flex:1;position:relative;min-height:0}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);-webkit-overflow-scrolling:touch}
+.screen.noscroll{overflow:hidden}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--pink)}
+textarea{resize:none}
+a{color:var(--blue);text-decoration:none}
+.btn{background:var(--pink);color:#fff;padding:11px 20px;border-radius:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.btn.sec{background:var(--panel2);color:var(--text)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.sm{padding:7px 14px;font-size:13px;border-radius:8px}
+.btn.block{display:block;width:100%}
+.btn:disabled{opacity:.5}
+.btn.danger{background:#d92d20}
+.muted{color:var(--muted)}.small{font-size:12.5px;line-height:1.5}.center{text-align:center}
+.pad{padding:16px}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}
+.avatar{border-radius:50%;object-fit:cover;background:var(--panel2);flex:none}
+.verified{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--blue);color:#fff;font-size:9px;margin-left:4px;vertical-align:middle}
+
+/* tab bar */
+#tabbar{height:calc(var(--nav) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-around;background:rgba(10,10,10,.94);border-top:1px solid #222;z-index:20;color:#fff}
+:root[data-theme=light] #tabbar{background:rgba(255,255,255,.96);border-color:var(--line);color:#141414}
+#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;opacity:.6;position:relative;height:100%;justify-content:center}
+#tabbar button i{font-style:normal;font-size:21px;line-height:1}
+#tabbar button.active{opacity:1}
+#tabbar .plus{opacity:1}
+#tabbar .plus b{width:46px;height:32px;border-radius:10px;background:linear-gradient(90deg,#22d3ee 0 20%,transparent 20%),linear-gradient(270deg,var(--pink) 0 20%,transparent 20%),#fff;color:#111;display:grid;place-items:center;font-size:24px;font-weight:700;box-shadow:-3px 0 #22d3ee,3px 0 var(--pink)}
+.badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(--pink);color:#fff;font-style:normal;font-size:10px;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+body.dark-nav #tabbar{background:rgba(0,0,0,.55)}
+
+/* feed */
+.feed-wrap{position:absolute;inset:0;background:#000}
+.feed-top{position:absolute;top:0;left:0;right:0;z-index:8;display:flex;justify-content:center;gap:22px;padding:calc(12px + env(safe-area-inset-top)) 12px 8px;background:linear-gradient(#0009,transparent);color:#fff}
+.feed-top button{font-size:17px;font-weight:700;opacity:.65;padding:4px 2px;border-bottom:2px solid transparent;text-shadow:0 1px 3px #0008}
+.feed-top button.active{opacity:1;border-color:#fff}
+.feed-top .back{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));font-size:24px;opacity:1;border:0}
+.feed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.feed::-webkit-scrollbar{display:none}
+.reel{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000;color:#fff;overflow:hidden}
+.reel video,.reel .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.reel .poster{background-size:cover;background-position:center}
+.reel .shade{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(transparent,#000a);pointer-events:none}
+.reel .info{position:absolute;left:12px;right:84px;bottom:16px;text-shadow:0 1px 4px #000a}
+.reel .info .u{font-weight:700;font-size:16px}
+.reel .info .cap{margin-top:6px;font-size:14.5px;line-height:1.4;max-height:4.2em;overflow:hidden}
+.reel .info .cap.open{max-height:none;overflow:visible}
+.reel .info .music{margin-top:8px;font-size:13px;opacity:.95;display:flex;gap:6px;align-items:center}
+.reel .rail{position:absolute;right:8px;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.reel .rail button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000a;color:#fff}
+.reel .rail .ic{font-size:30px;line-height:1;filter:drop-shadow(0 1px 3px #0008);transition:transform .15s}
+.reel .rail .on .ic{color:var(--pink)}.reel .rail .saved .ic{color:#ffc83d}
+.reel .rail button:active .ic{transform:scale(1.25)}
+.rail .av{position:relative;margin-bottom:6px}
+.rail .av img{width:48px;height:48px;border:2px solid #fff}
+.rail .av .plusf{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--pink);color:#fff;font-size:15px;line-height:20px;text-align:center;font-weight:700}
+.rail .disc{width:42px;height:42px;border-radius:50%;border:8px solid #222;background:#333 center/cover;animation:spin 5s linear infinite}
+.reel.paused .disc{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reel .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff3}
+.reel .prog i{display:block;height:100%;width:0;background:#fff}
+.reel .playicon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);font-size:72px;opacity:0;pointer-events:none;color:#fff;text-shadow:0 2px 10px #0008;transition:.2s}
+.reel.paused .playicon{opacity:.85;transform:translate(-50%,-50%) scale(1)}
+.reel .heart{position:absolute;font-size:96px;pointer-events:none;animation:pop .8s ease-out forwards;margin:-48px 0 0 -48px}
+@keyframes pop{0%{transform:scale(.3) rotate(-10deg);opacity:0}25%{transform:scale(1.2) rotate(6deg);opacity:1}100%{transform:scale(1.6) translateY(-90px);opacity:0}}
+.reel .mute{position:absolute;right:10px;top:calc(56px + env(safe-area-inset-top));background:#0006;border-radius:20px;padding:5px 10px;font-size:13px;z-index:3}
+.reel .loadspin{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid #fff4;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;pointer-events:none}
+.reel .lock{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;background:#000}
+.feed-empty{height:100%;display:grid;place-items:center;text-align:center;padding:30px;color:#ddd}
+.tag{color:#9fd0ff;font-weight:600;cursor:pointer}.mention{color:#ffd37a;font-weight:600;cursor:pointer}
+
+/* generic page */
+.topbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line);min-height:52px}
+.topbar h1{font-size:17px;margin:0;flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .ib{width:36px;height:36px;font-size:22px;display:grid;place-items:center;border-radius:50%}
+.topbar .ib:active{background:var(--panel2)}
+.topbar .rt{min-width:36px;text-align:right;font-weight:700;color:var(--pink)}
+.list>*{border-bottom:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:12px;padding:12px 16px;width:100%;text-align:left}
+.item:active{background:var(--panel)}
+.item .t{font-weight:600}.item .s{font-size:13px;color:var(--muted);margin-top:2px}
+.sectitle{padding:16px 16px 6px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.switch{position:relative;width:46px;height:27px;flex:none}
+.switch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;z-index:2;cursor:pointer}
+.switch i{position:absolute;inset:0;background:#555;border-radius:14px;transition:.2s}
+.switch i:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+i{background:var(--pink)}.switch input:checked+i:after{left:22px}
+
+/* auth */
+.auth{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:28px 24px;gap:14px;background:radial-gradient(circle at 20% 0,#ff315533,transparent 50%),radial-gradient(circle at 100% 100%,#3aa0ff22,transparent 50%),var(--bg)}
+.logo{font-size:44px;font-weight:900;letter-spacing:1px;text-align:center;background:linear-gradient(90deg,var(--pink),var(--pink2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.err{color:#ff6b6b;font-size:13.5px;min-height:18px}
+
+/* profile */
+.ph{padding:18px 16px 8px;text-align:center}
+.ph .avatar{width:96px;height:96px;margin:0 auto 10px;display:block;border:3px solid var(--panel2)}
+.ph .un{font-weight:800;font-size:17px}
+.stats{display:flex;justify-content:center;gap:0;margin:14px 0}
+.stats button{padding:0 18px;text-align:center}
+.stats b{display:block;font-size:18px}.stats span{font-size:12.5px;color:var(--muted)}
+.stats button+button{border-left:1px solid var(--line)}
+.ph .bio{margin:10px auto 0;max-width:380px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ph .actions{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.ptabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:4}
+.ptabs button{flex:1;padding:12px 0;font-size:18px;opacity:.55;border-bottom:2px solid transparent}
+.ptabs button.active{opacity:1;border-color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.grid .cell{position:relative;aspect-ratio:3/4;background:var(--panel2) center/cover;overflow:hidden}
+.grid .cell span{position:absolute;left:6px;bottom:5px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
+.grid .cell em{position:absolute;right:5px;top:5px;font-style:normal;font-size:12px;background:#000a;color:#fff;border-radius:4px;padding:1px 5px}
+.empty{padding:48px 24px;text-align:center;color:var(--muted)}
+.empty b{display:block;font-size:40px;margin-bottom:8px}
+
+/* discover */
+.searchbar{display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 10px;scrollbar-width:none}
+.chip{flex:none;padding:7px 14px;border-radius:18px;background:var(--panel2);font-size:14px;font-weight:600}
+.chip.active{background:var(--text);color:var(--bg)}
+.trend{display:flex;align-items:center;gap:10px;padding:11px 16px}
+.trend .n{width:26px;font-weight:800;color:var(--pink);text-align:center}
+
+/* create */
+.cpreview{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:9/14;max-height:50vh;margin:0 auto}
+.cpreview video{width:100%;height:100%;object-fit:cover}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:34px 16px;text-align:center;cursor:pointer;display:block}
+.drop b{font-size:42px;display:block}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.filters button{flex:none;width:62px;text-align:center;font-size:11.5px}
+.filters button i{display:block;width:62px;height:62px;border-radius:10px;background:center/cover;margin-bottom:4px;border:2px solid transparent}
+.filters button.active i{border-color:var(--pink)}
+.field{margin:14px 0}.field>label{display:block;font-size:13.5px;margin-bottom:6px;color:var(--muted);font-weight:600}
+.bar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pink);width:0;transition:width .2s}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:#0009;z-index:50;animation:fade .2s}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:auto;max-height:78vh;background:var(--panel);border-radius:18px 18px 0 0;z-index:51;display:flex;flex-direction:column;animation:up .25s ease-out;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.tall{height:72vh}
+.sheet .sh{display:flex;align-items:center;justify-content:center;padding:14px 16px;font-weight:700;border-bottom:1px solid var(--line);position:relative}
+.sheet .sh button{position:absolute;right:12px;font-size:22px;color:var(--muted)}
+.sheet .sb{overflow-y:auto;flex:1;min-height:0}
+.sheet .sf{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px}
+@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
+.cm{display:flex;gap:10px;padding:10px 14px}
+.cm .b{flex:1;min-width:0}.cm .n{font-size:13px;color:var(--muted);font-weight:600}
+.cm .tx{margin:2px 0 4px;overflow-wrap:anywhere;line-height:1.4;white-space:pre-wrap}
+.cm .ac{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
+.cm .lk{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--muted);min-width:34px}
+.cm .lk.on{color:var(--pink)}.cm.reply{margin-left:44px;padding-top:2px}
+.shares{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:14px 10px}
+.shares button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;padding:8px 2px}
+.shares .ic{width:52px;height:52px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:24px}
+
+/* chat */
+.chat{display:flex;flex-direction:column;height:100%}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:78%;padding:9px 13px;border-radius:16px;background:var(--panel2);align-self:flex-start;overflow-wrap:anywhere;line-height:1.4;white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--pink);color:#fff}
+.msg .vc{display:block;width:140px;aspect-ratio:3/4;border-radius:10px;background:#222 center/cover;margin-bottom:6px}
+.msg time{display:block;font-size:10.5px;opacity:.65;margin-top:3px}
+.unread{width:9px;height:9px;border-radius:50%;background:var(--pink);flex:none}
+
+/* cropper */
+.cropwrap{display:grid;place-items:center;padding:16px;gap:14px}
+.cropwrap canvas{width:min(78vw,300px);height:min(78vw,300px);border-radius:50%;background:#000;touch-action:none;cursor:grab;border:3px solid var(--pink)}
+
+#toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:#000e;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.splash{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg)}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screens"></div>
+  <nav id="tabbar" class="hidden" aria-label="मुख्य नेविगेशन">
+    <button data-tab="home" class="active"><i>🏠</i><span>होम</span></button>
+    <button data-tab="discover"><i>🔍</i><span>खोजें</span></button>
+    <button data-tab="create" class="plus" aria-label="वीडियो बनाएँ"><b>+</b></button>
+    <button data-tab="inbox"><i>💬</i><span>इनबॉक्स</span><em id="inboxBadge" class="badge hidden">0</em></button>
+    <button data-tab="me"><i>👤</i><span>मैं</span></button>
+  </nav>
+  <div id="sheetRoot"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script>
+/* VYORA data layer.
+ * Everything lives on-device: metadata JSON + video blobs in IndexedDB.
+ * All reads/writes go through this file, so a real server can replace it later. */
+(function (global) {
+  'use strict';
+  const DB_NAME = 'vyora_db', DB_VER = 1;
+  let db = null, saveTimer = null;
+  const blobUrls = {};
+
+  const S = { state: null };
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open(DB_NAME, DB_VER);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('data')) d.createObjectStore('data');
+        if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs');
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  function tx(store, mode, fn) {
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, mode), s = t.objectStore(store);
+      const q = fn(s);
+      t.oncomplete = () => res(q && q.result);
+      t.onerror = () => rej(t.error);
+    });
+  }
+  const idbGet = (st, k) => tx(st, 'readonly', s => s.get(k));
+  const idbPut = (st, k, v) => tx(st, 'readwrite', s => s.put(v, k));
+  const idbDel = (st, k) => tx(st, 'readwrite', s => s.delete(k));
+
+  const uid = (p) => (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  function emptyState() {
+    return {
+      v: 1, users: {}, videos: {}, likes: {}, comments: {}, follows: {}, saves: {},
+      notifs: [], chats: {}, reports: [], session: null,
+      settings: { theme: 'dark', autoplay: true, dataSaver: false, muted: true }
+    };
+  }
+
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { idbPut('data', 'state', S.state).catch(console.error); }, 250);
+  }
+  function saveNow() { clearTimeout(saveTimer); return idbPut('data', 'state', S.state); }
+
+  async function init() {
+    db = await openDB();
+    let st = await idbGet('data', 'state');
+    if (!st) { st = emptyState(); S.state = st; await seed(); }
+    else S.state = st;
+    return S.state;
+  }
+
+  /* ---------- crypto (local only; not a replacement for a real server) ---------- */
+  async function hash(pw, salt) {
+    const data = new TextEncoder().encode(salt + ':' + pw);
+    if (global.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 5381; for (const b of data) h = ((h << 5) + h + b) | 0; return 'weak' + h;
+  }
+
+  /* ---------- avatars ---------- */
+  function initialsAvatar(name, seed) {
+    const hues = [345, 265, 190, 30, 150, 300, 15, 210];
+    let n = 0; for (const c of (seed || name || 'v')) n += c.charCodeAt(0);
+    const h1 = hues[n % hues.length], h2 = hues[(n + 3) % hues.length];
+    const ch = (name || '?').trim().charAt(0).toUpperCase() || '?';
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h1},80%,55%)'/><stop offset='1' stop-color='hsl(${h2},80%,40%)'/></linearGradient></defs><rect width='100' height='100' fill='url(#g)'/><text x='50' y='66' font-size='48' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>${ch.replace(/[<&>]/g, '')}</text></svg>`;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  /* ---------- seed demo content ---------- */
+  async function seed() {
+    const st = S.state, now = Date.now(), H = 3600e3;
+    const people = [
+      ['aarav', 'Aarav Sharma', 'रंग और लाइट के साथ प्रयोग 🎨', 125400, true],
+      ['meera.vlogs', 'Meera Vlogs', 'रोज़ की छोटी खुशियाँ ✨', 88200, false],
+      ['dj_kabir', 'DJ Kabir', 'बीट्स • ग्रूव • वाइब 🎧', 240100, true],
+      ['pixel.priya', 'Priya Pixel', 'पिक्सेल आर्ट और कोडिंग 💻', 41900, false],
+      ['chef_rohan', 'Chef Rohan', 'पाँच मिनट की रेसिपी 🍛', 310500, true],
+      ['yogi.neha', 'Neha Yoga', 'सुबह का योग 🧘‍♀️', 67300, false]
+    ];
+    people.forEach(([u, name, bio, f, ver], i) => {
+      const id = 'u_' + u;
+      st.users[id] = { id, username: u, name, bio, link: '', avatar: '', pwHash: '', salt: '', private: false, verified: ver, created: now - (30 - i) * 24 * H, seedFollowers: f, blocked: [], demo: true };
+    });
+    const caps = [
+      ['u_aarav', 'रंगों का बहाव 🌈 #colors #art #vyora', 0],
+      ['u_meera.vlogs', 'ठंडी हवा, ताज़ा मूड 🌿 #vlog #fresh', 1],
+      ['u_dj_kabir', 'ज़ूम इन करते जाओ… 🔍 #fractal #music', 2],
+      ['u_pixel.priya', 'Game of Life पिक्सेल्स में 💗 #code #pixelart', 3],
+      ['u_chef_rohan', 'गर्मा-गरम तड़का 🔥 #food #recipe', 4],
+      ['u_yogi.neha', 'ट्रांस पैटर्न मेडिटेशन 🧘 #yoga #calm', 5],
+      ['u_aarav', 'दूसरा रंग, दूसरा मूड #colors #vyora', 1],
+      ['u_dj_kabir', 'बीट ड्रॉप से पहले 🎶 #music #fractal', 2]
+    ];
+    for (let i = 0; i < 0; i++) {
+      const [u, cap, d] = caps[i], id = 'v_seed' + i;
+      st.videos[id] = {
+        id, uid: u, caption: cap, tags: extractTags(cap), created: now - (i + 1) * 5 * H, privacy: 'public',
+        allowComments: true, filter: '', src: 'demo/d' + (d + 1) + '.mp4', thumb: 'demo/d' + (d + 1) + '.jpg',
+        views: 5000 + i * 12345, seedLikes: 800 + i * 1730, shares: 20 + i * 11, music: 'मूल ऑडियो • ' + st.users[u].name
+      };
+      st.likes[id] = [];
+    }
+    const cm = [['v_seed0', 'u_meera.vlogs', 'वाह, क्या कलर्स हैं! 😍'], ['v_seed0', 'u_dj_kabir', 'इसपर बीट बनाता हूँ 🔥'],
+      ['v_seed2', 'u_pixel.priya', 'Mandelbrot हमेशा जादू है ✨'], ['v_seed4', 'u_yogi.neha', 'ट्राई करूँगी आज ही 😋']];
+    [].forEach(([v, u, t], i) => { const id = 'c_seed' + i; st.comments[id] = { id, vid: v, uid: u, text: t, created: now - (i + 1) * H, parent: null, likes: [], seedLikes: 3 + i * 4 }; });
+    st.follows = {};
+    await saveNow();
+  }
+
+  /* ---------- helpers ---------- */
+  function extractTags(t) { return Array.from(new Set((t.match(/#[\p{L}\p{N}_]+/gu) || []).map(x => x.slice(1).toLowerCase()))); }
+  function extractMentions(t) { return Array.from(new Set((t.match(/@[\p{L}\p{N}_.]+/gu) || []).map(x => x.slice(1).toLowerCase()))); }
+
+  function me() { return S.state.session ? S.state.users[S.state.session] : null; }
+  function user(id) { return S.state.users[id]; }
+  function userByName(n) { n = (n || '').toLowerCase(); return Object.values(S.state.users).find(u => u.username.toLowerCase() === n); }
+  function avatarOf(u) { return u ? (u.avatar || initialsAvatar(u.name || u.username, u.username)) : initialsAvatar('?'); }
+
+  function isFollowing(a, b) { return (S.state.follows[a] || []).includes(b); }
+  function followersOf(id) { return Object.keys(S.state.follows).filter(k => S.state.follows[k].includes(id)); }
+  function followersCount(id) { return followersOf(id).length + (S.state.users[id].seedFollowers || 0); }
+  function followingOf(id) { return S.state.follows[id] || []; }
+  function isBlocked(a, b) { const A = S.state.users[a], B = S.state.users[b]; return !!((A && A.blocked.includes(b)) || (B && B.blocked.includes(a))); }
+
+  function likesCount(vid) { const v = S.state.videos[vid]; return (S.state.likes[vid] || []).length + (v.seedLikes || 0); }
+  function liked(vid, u) { return (S.state.likes[vid] || []).includes(u); }
+  function commentsOf(vid) { return Object.values(S.state.comments).filter(c => c.vid === vid); }
+  function totalLikesOfUser(id) { return Object.values(S.state.videos).filter(v => v.uid === id).reduce((n, v) => n + likesCount(v.id), 0); }
+  function saved(vid, u) { return (S.state.saves[u] || []).includes(vid); }
+
+  function canSee(v, viewer) {
+    if (!v) return false;
+    if (viewer && v.uid === viewer) return true;
+    if (viewer && isBlocked(v.uid, viewer)) return false;
+    if (v.privacy === 'private') return false;
+    const owner = S.state.users[v.uid];
+    if (v.privacy === 'followers' || (owner && owner.private)) return !!viewer && isFollowing(viewer, v.uid);
+    return true;
+  }
+
+  function notify(to, from, type, vid, text) {
+    if (to === from) return;
+    const st = S.state;
+    if (type === 'like' && st.notifs.some(n => n.to === to && n.from === from && n.type === 'like' && n.vid === vid)) return;
+    st.notifs.unshift({ id: uid('n'), to, from, type, vid: vid || null, text: text || '', created: Date.now(), read: false });
+    if (st.notifs.length > 500) st.notifs.length = 500;
+  }
+
+  /* ---------- auth ---------- */
+  const USER_RE = /^[a-z0-9_.]{3,20}$/;
+  async function signup(username, name, password) {
+    username = username.trim().toLowerCase();
+    if (!USER_RE.test(username)) throw new Error('यूज़रनेम 3–20 अक्षर: a-z, 0-9, _ और . ही चलेंगे।');
+    if (userByName(username)) throw new Error('यह यूज़रनेम पहले से लिया जा चुका है।');
+    if (!password || password.length < 6) throw new Error('पासवर्ड कम से कम 6 अक्षर का रखें।');
+    const salt = uid('s'), id = uid('u_');
+    S.state.users[id] = { id, username, name: (name || username).trim().slice(0, 40), bio: '', link: '', avatar: '', pwHash: await hash(password, salt), salt, private: false, verified: false, created: Date.now(), seedFollowers: 0, blocked: [] };
+    S.state.follows[id] = [];
+    S.state.session = id; await saveNow(); return S.state.users[id];
+  }
+  async function login(username, password) {
+    const u = userByName(username.trim());
+    if (!u || u.demo) throw new Error('यूज़रनेम या पासवर्ड गलत है।');
+    if (await hash(password, u.salt) !== u.pwHash) throw new Error('यूज़रनेम या पासवर्ड गलत है।');
+    S.state.session = u.id; await saveNow(); return u;
+  }
+  function logout() { S.state.session = null; return saveNow(); }
+  async function changePassword(oldP, newP) {
+    const u = me();
+    if (await hash(oldP, u.salt) !== u.pwHash) throw new Error('पुराना पासवर्ड गलत है।');
+    if (newP.length < 6) throw new Error('नया पासवर्ड कम से कम 6 अक्षर का हो।');
+    u.salt = uid('s'); u.pwHash = await hash(newP, u.salt); save();
+  }
+
+  /* ---------- video blobs ---------- */
+  async function putVideoBlob(id, blob) { await idbPut('blobs', id, blob); }
+  async function videoUrl(v) {
+    if (v.src) return v.src;
+    if (blobUrls[v.id]) return blobUrls[v.id];
+    const b = await idbGet('blobs', v.id);
+    if (!b) return null;
+    return (blobUrls[v.id] = URL.createObjectURL(b));
+  }
+  async function videoBlob(v) {
+    if (v.src) { const r = await fetch(v.src); return r.blob(); }
+    return idbGet('blobs', v.id);
+  }
+  async function deleteVideo(id) {
+    const st = S.state;
+    delete st.videos[id]; delete st.likes[id];
+    Object.keys(st.comments).forEach(k => { if (st.comments[k].vid === id) delete st.comments[k]; });
+    Object.keys(st.saves).forEach(k => { st.saves[k] = st.saves[k].filter(x => x !== id); });
+    st.notifs = st.notifs.filter(n => n.vid !== id);
+    if (blobUrls[id]) { URL.revokeObjectURL(blobUrls[id]); delete blobUrls[id]; }
+    await idbDel('blobs', id).catch(() => {}); save();
+  }
+  async function deleteAccount() {
+    const id = S.state.session, st = S.state;
+    Object.values(st.videos).filter(v => v.uid === id).forEach(v => deleteVideo(v.id));
+    Object.keys(st.comments).forEach(k => { if (st.comments[k].uid === id) delete st.comments[k]; });
+    Object.keys(st.likes).forEach(k => { st.likes[k] = st.likes[k].filter(x => x !== id); });
+    delete st.follows[id]; Object.keys(st.follows).forEach(k => { st.follows[k] = st.follows[k].filter(x => x !== id); });
+    delete st.saves[id]; st.notifs = st.notifs.filter(n => n.to !== id && n.from !== id);
+    Object.keys(st.chats).forEach(k => { if (k.split('|').includes(id)) delete st.chats[k]; });
+    delete st.users[id]; st.session = null; await saveNow();
+  }
+  async function resetAll() {
+    Object.values(blobUrls).forEach(u => URL.revokeObjectURL(u));
+    await tx('data', 'readwrite', s => s.clear()); await tx('blobs', 'readwrite', s => s.clear());
+    S.state = emptyState(); await seed();
+  }
+
+  Object.assign(S, {
+    init, save, saveNow, uid, initialsAvatar, extractTags, extractMentions, me, user, userByName, avatarOf,
+    isFollowing, followersOf, followersCount, followingOf, isBlocked, likesCount, liked, commentsOf, totalLikesOfUser,
+    saved, canSee, notify, signup, login, logout, changePassword, putVideoBlob, videoUrl, videoBlob, deleteVideo,
+    deleteAccount, resetAll, USER_RE
+  });
+  global.Store = S;
+})(window);
+
+</script>
+<script>
+/* VYORA UI core: helpers, layers (back-button aware), feed player, sheets, cropper. */
+(function (global) {
+  'use strict';
+  const S = Store;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const UI = {};
+
+  /* ---------- helpers ---------- */
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = n => n >= 1e7 ? (n / 1e6).toFixed(0) + 'M' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : n >= 1e4 ? (n / 1e3).toFixed(0) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n);
+  function ago(ts) {
+    const s = (Date.now() - ts) / 1000;
+    if (s < 60) return 'अभी'; if (s < 3600) return Math.floor(s / 60) + ' मिनट'; if (s < 86400) return Math.floor(s / 3600) + ' घंटे';
+    if (s < 86400 * 7) return Math.floor(s / 86400) + ' दिन'; return new Date(ts).toLocaleDateString('hi-IN', { day: 'numeric', month: 'short' });
+  }
+  function linkify(text) {
+    let out = '', last = 0; const re = /([#@])([\p{L}\p{N}_.]+)/gu; let m;
+    while ((m = re.exec(text))) {
+      out += esc(text.slice(last, m.index));
+      const cls = m[1] === '#' ? 'tag' : 'mention', val = m[2].replace(/\.+$/, '');
+      out += `<span class="${cls}" data-${cls}="${esc(val.toLowerCase())}">${m[1]}${esc(val)}</span>` + esc(m[2].slice(val.length));
+      last = m.index + m[0].length;
+    }
+    return out + esc(text.slice(last));
+  }
+  function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  const avatar = (u, size) => `<img class="avatar" width="${size}" height="${size}" src="${esc(S.avatarOf(u))}" alt="" loading="lazy">`;
+  const vbadge = u => u && u.verified ? '<span class="verified" title="Verified">✓</span>' : '';
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok;
+    }
+  }
+
+  /* ---------- layers: every pushed screen / sheet is a layer tied to history so the Android back button works ---------- */
+  const layers = []; let skipPop = 0;
+  function pushLayer(closeFn) { layers.push(closeFn); history.pushState({ l: layers.length }, ''); }
+  window.addEventListener('popstate', () => {
+    if (skipPop > 0) { skipPop = 0; return; }
+    const f = layers.pop(); if (f) f();
+  });
+  UI.pushLayer = pushLayer;
+  UI.back = () => { if (layers.length) history.back(); };
+  UI.closeAllLayers = () => {
+    const n = layers.length; if (!n) return;
+    while (layers.length) { try { layers.pop()(); } catch (e) { console.error(e); } }
+    skipPop = 1; history.go(-n);
+  };
+  UI.layerCount = () => layers.length;
+
+  /* ---------- screens ---------- */
+  const screens = () => $('#screens');
+  UI.pushScreen = function (node, opts) {
+    opts = opts || {};
+    const prev = $$('.screen', screens()).filter(s => !s.classList.contains('hidden')).pop();
+    node.classList.add('screen'); if (opts.noscroll) node.classList.add('noscroll');
+    if (prev) prev.classList.add('hidden');
+    screens().appendChild(node);
+    pushLayer(() => { node.__onclose && node.__onclose(); node.remove(); if (prev && prev.isConnected) prev.classList.remove('hidden'); });
+    return node;
+  };
+  UI.topbar = function (title, right) {
+    return `<div class="topbar"><button class="ib" data-back aria-label="वापस">‹</button><h1>${esc(title)}</h1><div class="rt">${right || ''}</div></div>`;
+  };
+  document.addEventListener('click', e => { if (e.target.closest('[data-back]')) UI.back(); });
+
+  /* ---------- sheets / dialogs ---------- */
+  UI.sheet = function (title, bodyHtml, opts) {
+    opts = opts || {};
+    const root = $('#sheetRoot');
+    const wrap = el(`<div><div class="scrim"></div><div class="sheet ${opts.tall ? 'tall' : ''}"><div class="sh">${esc(title)}<button aria-label="बंद करें" data-x>×</button></div><div class="sb">${bodyHtml}</div>${opts.footer ? `<div class="sf">${opts.footer}</div>` : ''}</div></div>`);
+    root.appendChild(wrap);
+    let closed = false;
+    const api = { el: wrap, body: $('.sb', wrap), foot: $('.sf', wrap), close() { if (!closed) UI.back(); } };
+    pushLayer(() => { closed = true; wrap.remove(); opts.onclose && opts.onclose(); });
+    $('.scrim', wrap).onclick = api.close; $('[data-x]', wrap).onclick = api.close;
+    return api;
+  };
+  UI.confirm = function (title, text, okLabel, danger) {
+    return new Promise(res => {
+      let done = false;
+      const sh = UI.sheet(title, `<div class="pad"><p class="muted" style="margin:0 0 16px;line-height:1.5">${esc(text)}</p><div class="row"><button class="btn sec grow" data-no>रद्द करें</button><button class="btn ${danger ? 'danger' : ''} grow" data-ok>${esc(okLabel || 'ठीक है')}</button></div></div>`, { onclose() { if (!done) res(false); } });
+      $('[data-no]', sh.el).onclick = () => sh.close();
+      $('[data-ok]', sh.el).onclick = () => { done = true; res(true); sh.close(); };
+    });
+  };
+  UI.menu = function (title, items) { // items: [{icon,label,danger,fn}]
+    const sh = UI.sheet(title, `<div class="list">${items.map((it, i) => `<button class="item" data-i="${i}" style="${it.danger ? 'color:#ff5b5b' : ''}"><span style="font-size:22px;width:28px;text-align:center">${it.icon || ''}</span><span class="t grow">${esc(it.label)}</span></button>`).join('')}</div>`);
+    sh.body.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; const it = items[+b.dataset.i]; sh.close(); setTimeout(() => it.fn && it.fn(), 60); };
+    return sh;
+  };
+
+  /* ---------- image cropper (profile photo) ---------- */
+  UI.cropAvatar = function (file) {
+    return new Promise((resolve) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = () => { URL.revokeObjectURL(url); toast('यह फोटो खुल नहीं पाई।'); resolve(null); };
+      img.onload = () => {
+        const SZ = 320; let done = false;
+        const sh = UI.sheet('फोटो एडजस्ट करें', `<div class="cropwrap"><canvas width="${SZ}" height="${SZ}"></canvas><input type="range" min="1" max="4" step="0.01" value="1" aria-label="ज़ूम" style="max-width:300px"><div class="small muted">उँगली से खींचें और ज़ूम करें</div></div>`,
+          { footer: '<button class="btn sec grow" data-no>रद्द</button><button class="btn grow" data-ok>सेव करें</button>', onclose() { URL.revokeObjectURL(url); if (!done) resolve(null); } });
+        const cv = $('canvas', sh.el), ctx = cv.getContext('2d'), rng = $('input', sh.el);
+        const base = Math.max(SZ / img.width, SZ / img.height);
+        let z = 1, ox = 0, oy = 0;
+        const clamp = () => { const w = img.width * base * z, h = img.height * base * z; ox = Math.min(0, Math.max(SZ - w, ox)); oy = Math.min(0, Math.max(SZ - h, oy)); };
+        const draw = () => { clamp(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SZ, SZ); ctx.drawImage(img, ox, oy, img.width * base * z, img.height * base * z); };
+        ox = (SZ - img.width * base) / 2; oy = (SZ - img.height * base) / 2; draw();
+        rng.oninput = () => { const nz = +rng.value, cx = (SZ / 2 - ox) / z, cy = (SZ / 2 - oy) / z; z = nz; ox = SZ / 2 - cx * z; oy = SZ / 2 - cy * z; draw(); };
+        let drag = null; const k = () => cv.getBoundingClientRect().width / SZ;
+        cv.onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, ox, oy }; cv.setPointerCapture(e.pointerId); };
+        cv.onpointermove = e => { if (!drag) return; ox = drag.ox + (e.clientX - drag.x) / k(); oy = drag.oy + (e.clientY - drag.y) / k(); draw(); };
+        cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+        $('[data-no]', sh.el).onclick = () => sh.close();
+        $('[data-ok]', sh.el).onclick = () => { done = true; draw(); const out = cv.toDataURL('image/jpeg', 0.85); resolve(out); sh.close(); };
+      };
+      img.src = url;
+    });
+  };
+
+  /* ---------- video thumbnail ---------- */
+  UI.makeThumb = function (videoEl, filter) {
+    return new Promise(res => {
+      const go = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = 270; c.height = 480; const x = c.getContext('2d');
+          const vw = videoEl.videoWidth || 270, vh = videoEl.videoHeight || 480, s = Math.max(270 / vw, 480 / vh);
+          if (filter && 'filter' in x) x.filter = filter;
+          x.drawImage(videoEl, (270 - vw * s) / 2, (480 - vh * s) / 2, vw * s, vh * s);
+          res(c.toDataURL('image/jpeg', 0.75));
+        } catch (e) { res(''); }
+      };
+      const t = Math.min(0.5, (videoEl.duration || 1) / 2);
+      if (Math.abs(videoEl.currentTime - t) < 0.05 && videoEl.readyState >= 2) return go();
+      videoEl.addEventListener('seeked', go, { once: true }); videoEl.currentTime = t;
+      setTimeout(go, 2500);
+    });
+  };
+
+  /* ---------- like / follow / save actions shared everywhere ---------- */
+  UI.toggleLike = function (vid, forceOn) {
+    const me = S.me(), st = S.state, arr = st.likes[vid] = st.likes[vid] || [];
+    const i = arr.indexOf(me.id);
+    if (i >= 0) { if (forceOn) return true; arr.splice(i, 1); } else { arr.push(me.id); S.notify(st.videos[vid].uid, me.id, 'like', vid); }
+    S.save(); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'like', vid } }));
+    return i < 0;
+  };
+  UI.toggleFollow = function (target) {
+    const me = S.me(), st = S.state; if (target === me.id) return false;
+    if (S.isBlocked(me.id, target)) { toast('यह अकाउंट उपलब्ध नहीं है।'); return false; }
+    const a = st.follows[me.id] = st.follows[me.id] || [], i = a.indexOf(target); let now;
+    if (i >= 0) { a.splice(i, 1); now = false; } else { a.push(target); now = true; S.notify(target, me.id, 'follow'); }
+    S.save(); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'follow', target } })); return now;
+  };
+  UI.toggleSave = function (vid) {
+    const me = S.me(), a = S.state.saves[me.id] = S.state.saves[me.id] || [], i = a.indexOf(vid);
+    if (i >= 0) a.splice(i, 1); else a.push(vid);
+    S.save(); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'save', vid } })); return i < 0;
+  };
+
+  /* ---------- comments ---------- */
+  UI.openComments = function (vid) {
+    const st = S.state, v = st.videos[vid], me = S.me(); if (!v) return;
+    let replyTo = null;
+    const sh = UI.sheet('कमेंट', '<div id="cl"></div>', {
+      tall: true,
+      footer: v.allowComments ? '<input id="ci" maxlength="300" placeholder="कमेंट जोड़ें…" autocomplete="off"><button class="btn" id="cs">भेजें</button>' : '<div class="muted small center grow" style="padding:8px">इस वीडियो पर कमेंट बंद हैं।</div>'
+    });
+    const list = $('#cl', sh.el), input = $('#ci', sh.el);
+    function row(c, isReply) {
+      const u = st.users[c.uid]; if (!u || S.isBlocked(me.id, c.uid)) return '';
+      const n = c.likes.length + (c.seedLikes || 0), on = c.likes.includes(me.id), can = c.uid === me.id || v.uid === me.id;
+      return `<div class="cm ${isReply ? 'reply' : ''}" data-c="${c.id}">${avatar(u, isReply ? 26 : 34)}<div class="b"><div class="n">@${esc(u.username)}${vbadge(u)}${c.uid === v.uid ? ' · <span style="color:var(--pink)">क्रिएटर</span>' : ''}</div><div class="tx">${linkify(c.text)}</div><div class="ac"><span>${ago(c.created)}</span>${v.allowComments ? `<button data-reply="${c.id}">जवाब दें</button>` : ''}${can ? `<button data-del="${c.id}">हटाएँ</button>` : ''}</div></div><button class="lk ${on ? 'on' : ''}" data-clike="${c.id}"><span style="font-size:18px">${on ? '❤️' : '🤍'}</span>${n || ''}</button></div>`;
+    }
+    function render() {
+      const all = S.commentsOf(vid), tops = all.filter(c => !c.parent).sort((a, b) => (b.likes.length + (b.seedLikes || 0)) - (a.likes.length + (a.seedLikes || 0)) || b.created - a.created);
+      list.innerHTML = tops.length ? tops.map(c => row(c) + all.filter(r => r.parent === c.id).sort((a, b) => a.created - b.created).map(r => row(r, true)).join('')).join('') : '<div class="empty"><b>💬</b>अभी कोई कमेंट नहीं। पहला कमेंट आप करें!</div>';
+      $('.sh', sh.el).firstChild.textContent = all.length + ' कमेंट';
+    }
+    render();
+    sh.body.addEventListener('click', async e => {
+      const t = e.target;
+      let b = t.closest('[data-clike]');
+      if (b) { const c = st.comments[b.dataset.clike], i = c.likes.indexOf(me.id); if (i >= 0) c.likes.splice(i, 1); else { c.likes.push(me.id); S.notify(c.uid, me.id, 'clike', vid); } S.save(); render(); return; }
+      b = t.closest('[data-reply]');
+      if (b) { const c = st.comments[b.dataset.reply]; replyTo = c.parent || c.id; input.value = '@' + st.users[c.uid].username + ' '; input.focus(); return; }
+      b = t.closest('[data-del]');
+      if (b) { const id = b.dataset.del; Object.keys(st.comments).forEach(k => { if (k === id || st.comments[k].parent === id) delete st.comments[k]; }); S.save(); render(); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'comment', vid } })); return; }
+      b = t.closest('[data-tag],[data-mention]');
+      if (b) { sh.close(); setTimeout(() => b.dataset.tag ? global.App.openTag(b.dataset.tag) : global.App.openUserByName(b.dataset.mention), 80); }
+    });
+    if (input) {
+      const send = () => {
+        const text = input.value.trim(); if (!text) return;
+        const id = S.uid('c'); st.comments[id] = { id, vid, uid: me.id, text, created: Date.now(), parent: replyTo, likes: [] };
+        if (replyTo && st.comments[replyTo]) S.notify(st.comments[replyTo].uid, me.id, 'reply', vid, text); else S.notify(v.uid, me.id, 'comment', vid, text);
+        S.extractMentions(text).forEach(n => { const u = S.userByName(n); if (u && u.id !== v.uid) S.notify(u.id, me.id, 'mention', vid, text); });
+        S.save(); input.value = ''; replyTo = null; render(); list.parentElement.scrollTop = 0;
+        document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'comment', vid } }));
+      };
+      $('#cs', sh.el).onclick = send; input.onkeydown = e => { if (e.key === 'Enter') send(); };
+    }
+  };
+
+  /* ---------- share ---------- */
+  UI.openShare = function (vid) {
+    const st = S.state, v = st.videos[vid], me = S.me(); if (!v) return;
+    const own = v.uid === me.id, link = 'vyora://video/' + vid, text = `VYORA पर यह वीडियो देखें: ${v.caption}`;
+    const acts = [
+      ['💬', 'दोस्त को भेजें', 'dm'], ['🔗', 'लिंक कॉपी', 'copy'], ['📤', 'शेयर करें…', 'share'], ['⬇️', 'डाउनलोड', 'dl'],
+      [S.saved(vid, me.id) ? '🔖' : '📑', S.saved(vid, me.id) ? 'सेव हटाएँ' : 'सेव करें', 'save'],
+      ...(own ? [['🔒', 'प्राइवेसी बदलें', 'priv'], ['🗑️', 'हटाएँ', 'del']] : [['🙈', 'रुचि नहीं', 'hide'], ['🚩', 'रिपोर्ट', 'report']])
+    ];
+    const sh = UI.sheet('शेयर', `<div class="shares">${acts.map(a => `<button data-a="${a[2]}"><span class="ic">${a[0]}</span>${a[1]}</button>`).join('')}</div>`);
+    sh.body.onclick = async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; sh.close(); await new Promise(r => setTimeout(r, 80));
+      if (a === 'copy') { toast(await copyText(link) ? 'लिंक कॉपी हो गया' : 'कॉपी नहीं हो सका'); v.shares = (v.shares || 0) + 1; S.save(); }
+      if (a === 'share') { try { if (navigator.share) { await navigator.share({ title: 'VYORA', text }); v.shares = (v.shares || 0) + 1; S.save(); } else toast(await copyText(text) ? 'टेक्स्ट कॉपी हो गया' : 'शेयर उपलब्ध नहीं') } catch (_) {} }
+      if (a === 'save') toast(UI.toggleSave(vid) ? 'सेव हो गया 🔖' : 'सेव से हटाया');
+      if (a === 'dl') {
+        try {
+          const blob = await S.videoBlob(v); if (!blob) throw 0;
+          const f = new File([blob], 'vyora-' + vid + '.mp4', { type: blob.type || 'video/mp4' });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] });
+          else { const u = URL.createObjectURL(blob), a2 = document.createElement('a'); a2.href = u; a2.download = f.name; document.body.appendChild(a2); a2.click(); a2.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('डाउनलोड शुरू'); }
+        } catch (_) { toast('डाउनलोड नहीं हो सका'); }
+      }
+      if (a === 'dm') UI.pickUser('किसे भेजें?', uid => { global.App.sendChat(uid, { vid }); toast('भेज दिया ✅'); });
+      if (a === 'hide') { me.hidden = me.hidden || []; me.hidden.push(vid); S.save(); toast('हम आपको ऐसे वीडियो कम दिखाएँगे'); }
+      if (a === 'report') UI.menu('रिपोर्ट का कारण', ['स्पैम', 'अश्लील / अनुचित', 'हिंसा या नफ़रत', 'गलत जानकारी', 'कॉपीराइट'].map(r => ({ icon: '🚩', label: r, fn() { st.reports.push({ vid, by: me.id, reason: r, at: Date.now() }); S.save(); toast('रिपोर्ट मिल गई, धन्यवाद'); } })));
+      if (a === 'priv') UI.menu('कौन देख सकता है?', [['public', '🌍', 'सब लोग'], ['followers', '👥', 'सिर्फ़ फॉलोअर्स'], ['private', '🔒', 'सिर्फ़ मैं']].map(p => ({ icon: p[1], label: p[2] + (v.privacy === p[0] ? ' ✓' : ''), fn() { v.privacy = p[0]; S.save(); toast('प्राइवेसी बदल गई'); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'video' } })); } })));
+      if (a === 'del' && await UI.confirm('वीडियो हटाएँ?', 'यह वीडियो और इसके कमेंट हमेशा के लिए हट जाएँगे।', 'हटाएँ', true)) {
+        await S.deleteVideo(vid); toast('वीडियो हटा दिया'); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'video', deleted: vid } }));
+      }
+    };
+  };
+
+  UI.pickUser = function (title, cb) {
+    const me = S.me(), st = S.state;
+    const ids = Array.from(new Set([...S.followingOf(me.id), ...S.followersOf(me.id)])).filter(i => st.users[i] && !S.isBlocked(me.id, i));
+    const sh = UI.sheet(title, ids.length ? `<div class="list">${ids.map(i => `<button class="item" data-u="${i}">${avatar(st.users[i], 42)}<div class="grow"><div class="t">${esc(st.users[i].name)}${vbadge(st.users[i])}</div><div class="s">@${esc(st.users[i].username)}</div></div></button>`).join('')}</div>` : '<div class="empty"><b>👥</b>पहले किसी को फॉलो करें।</div>');
+    sh.body.onclick = e => { const b = e.target.closest('[data-u]'); if (!b) return; sh.close(); setTimeout(() => cb(b.dataset.u), 80); };
+  };
+
+  /* ---------- the vertical video feed ---------- */
+  UI.buildFeed = function (opts) {
+    // opts: {list:[videoIds], start, tabs:[{id,label}], onTab(id)->list, back, emptyText}
+    const st = S.state, me = S.me();
+    const root = el(`<div class="feed-wrap"><div class="feed-top">${opts.back ? '<button class="back" data-back>‹</button>' : ''}${opts.tabs ? opts.tabs.map(t => `<button data-ft="${t.id}" class="${t.id === opts.tab ? 'active' : ''}">${t.label}</button>`).join('') : ''}</div><div class="feed"></div></div>`);
+    const feed = $('.feed', root); let list = [], rendered = 0, token = 0;
+    const counted = new Set();
+    const objObs = new IntersectionObserver(onVis, { root: feed, threshold: [0, 0.6] });
+    const nearObs = new IntersectionObserver(ents => ents.forEach(en => { const r = en.target; if (en.isIntersecting) attach(r); else detach(r); }), { root: feed, rootMargin: '100% 0px 100% 0px' });
+
+    function reelHtml(v) {
+      const u = st.users[v.uid]; if (!u) return '';
+      const mine = v.uid === me.id, fol = S.isFollowing(me.id, v.uid);
+      return `<section class="reel" data-vid="${v.id}"><div class="poster" style="background-image:url('${esc(v.thumb || '')}')"></div><div class="shade"></div><div class="playicon">▶</div>
+        <button class="mute" data-act="mute">${st.settings.muted ? '🔇' : '🔊'}</button>
+        <div class="info"><div class="u"><span data-user="${u.id}" style="cursor:pointer">@${esc(u.username)}</span>${vbadge(u)} <span style="font-weight:400;opacity:.8;font-size:13px">· ${ago(v.created)}</span></div><div class="cap" data-act="cap">${linkify(v.caption)}</div><div class="music">🎵 <span>${esc(v.music || 'मूल ऑडियो • ' + u.name)}</span></div></div>
+        <div class="rail"><div class="av" data-user="${u.id}"><img class="avatar" src="${esc(S.avatarOf(u))}" alt="">${!mine && !fol ? '<span class="plusf" data-act="follow">+</span>' : ''}</div>
+          <button data-act="like" class="${S.liked(v.id, me.id) ? 'on' : ''}"><span class="ic">${S.liked(v.id, me.id) ? '❤️' : '🤍'}</span><span class="lc">${num(S.likesCount(v.id))}</span></button>
+          <button data-act="comment"><span class="ic">💬</span><span class="cc">${v.allowComments ? num(S.commentsOf(v.id).length) : '⛔'}</span></button>
+          <button data-act="save" class="${S.saved(v.id, me.id) ? 'saved' : ''}"><span class="ic">${S.saved(v.id, me.id) ? '🔖' : '📑'}</span><span>सेव</span></button>
+          <button data-act="share"><span class="ic">↗️</span><span>${num(v.shares || 0)}</span></button>
+          <div class="disc" style="background-image:url('${esc(S.avatarOf(u))}')"></div></div>
+        <div class="prog"><i></i></div></section>`;
+    }
+    function more() {
+      const slice = list.slice(rendered, rendered + 8); if (!slice.length) return;
+      const frag = document.createDocumentFragment();
+      slice.forEach(id => { const r = el(reelHtml(st.videos[id])); if (!r) return; frag.appendChild(r); objObs.observe(r); nearObs.observe(r); });
+      rendered += slice.length; feed.appendChild(frag);
+    }
+    function setList(l, start) {
+      token++; list = l.filter(id => st.videos[id]); rendered = 0;
+      $$('.reel', feed).forEach(r => { detach(r); objObs.unobserve(r); nearObs.unobserve(r); }); feed.innerHTML = '';
+      if (!list.length) { feed.innerHTML = `<div class="feed-empty"><div><div style="font-size:54px">🎬</div><p>${opts.emptyText || 'अभी यहाँ कोई वीडियो नहीं है।'}</p></div></div>`; return; }
+      const upto = Math.max(8, (start || 0) + 4); while (rendered < Math.min(upto, list.length)) more();
+      if (start) requestAnimationFrame(() => { feed.scrollTop = start * feed.clientHeight; });
+    }
+
+    async function attach(r) {
+      if (r.__v) return; const v = st.videos[r.dataset.vid]; if (!v) return;
+      const vd = document.createElement('video'); vd.playsInline = true; vd.loop = true; vd.muted = st.settings.muted; vd.preload = st.settings.dataSaver ? 'metadata' : 'auto';
+      vd.setAttribute('playsinline', ''); vd.setAttribute('webkit-playsinline', ''); if (v.filter) vd.style.filter = v.filter;
+      r.__v = vd; const url = await S.videoUrl(v);
+      if (!r.__v || r.__v !== vd) return;
+      if (!url) { r.insertAdjacentHTML('beforeend', '<div class="lock"><div><div style="font-size:48px">⚠️</div>यह वीडियो फ़ाइल उपलब्ध नहीं है।</div></div>'); return; }
+      vd.src = url; r.insertBefore(vd, r.firstChild.nextSibling);
+      vd.addEventListener('timeupdate', () => { const p = $('.prog i', r); if (p && vd.duration) p.style.width = (vd.currentTime / vd.duration * 100) + '%'; });
+      vd.addEventListener('waiting', () => { if (!$('.loadspin', r)) r.insertAdjacentHTML('beforeend', '<div class="loadspin"></div>'); });
+      vd.addEventListener('playing', () => { $$('.loadspin', r).forEach(x => x.remove()); $('.poster', r).style.visibility = 'hidden'; });
+      vd.addEventListener('error', () => { $$('.loadspin', r).forEach(x => x.remove()); });
+      if (r.__active) play(r);
+    }
+    function detach(r) { const vd = r.__v; if (!vd) return; try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (_) {} vd.remove(); r.__v = null; const p = $('.poster', r); if (p) p.style.visibility = ''; $$('.loadspin', r).forEach(x => x.remove()); }
+    function play(r) {
+      const vd = r.__v; if (!vd || r.classList.contains('paused')) return;
+      vd.muted = st.settings.muted;
+      const p = vd.play(); if (p && p.catch) p.catch(() => { vd.muted = true; st.settings.muted = true; refreshMute(); vd.play().catch(() => {}); });
+    }
+    function onVis(ents) {
+      ents.forEach(en => {
+        const r = en.target;
+        if (en.intersectionRatio >= 0.6) {
+          r.__active = true; $$('.reel', feed).forEach(o => { if (o !== r && o.__v) { o.__v.pause(); } });
+          attach(r).then(() => play(r)); play(r);
+          if (!counted.has(r.dataset.vid)) { counted.add(r.dataset.vid); const v = st.videos[r.dataset.vid]; if (v && v.uid !== me.id) { v.views = (v.views || 0) + 1; S.save(); } }
+          const idx = Array.prototype.indexOf.call(feed.children, r); if (idx >= rendered - 3) more();
+        } else { r.__active = false; if (r.__v) r.__v.pause(); }
+      });
+    }
+    function refreshMute() { $$('.mute', feed).forEach(b => b.textContent = st.settings.muted ? '🔇' : '🔊'); $$('.reel', feed).forEach(r => { if (r.__v) r.__v.muted = st.settings.muted; }); }
+    function refreshReel(vid) {
+      const r = $(`.reel[data-vid="${vid}"]`, feed), v = st.videos[vid]; if (!r || !v) return;
+      const on = S.liked(vid, me.id); const lb = $('[data-act=like]', r); lb.classList.toggle('on', on); $('.ic', lb).textContent = on ? '❤️' : '🤍'; $('.lc', lb).textContent = num(S.likesCount(vid));
+      $('.cc', r).textContent = v.allowComments ? num(S.commentsOf(vid).length) : '⛔';
+      const sv = S.saved(vid, me.id), sb = $('[data-act=save]', r); sb.classList.toggle('saved', sv); $('.ic', sb).textContent = sv ? '🔖' : '📑';
+      const pl = $('.plusf', r); if (pl && S.isFollowing(me.id, v.uid)) pl.remove();
+    }
+    const onChange = e => {
+      if (!root.isConnected && !root.__mounted) return; const d = e.detail || {};
+      if (d.type === 'video' && d.deleted) { const r = $(`.reel[data-vid="${d.deleted}"]`, feed); if (r) { detach(r); r.remove(); } list = list.filter(i => i !== d.deleted); return; }
+      if (d.vid) refreshReel(d.vid); else if (d.type === 'follow') $$('.reel', feed).forEach(r => refreshReel(r.dataset.vid));
+    };
+    document.addEventListener('vyora:change', onChange);
+    root.__dispose = () => { document.removeEventListener('vyora:change', onChange); objObs.disconnect(); nearObs.disconnect(); $$('.reel', feed).forEach(detach); };
+
+    // gestures + actions
+    let tapTimer = null, lastTap = 0;
+    feed.addEventListener('click', e => {
+      const r = e.target.closest('.reel'); if (!r) return; const vid = r.dataset.vid, v = st.videos[vid];
+      const tg = e.target.closest('[data-tag]'), mn = e.target.closest('[data-mention]');
+      if (tg) return global.App.openTag(tg.dataset.tag); if (mn) return global.App.openUserByName(mn.dataset.mention);
+      const us = e.target.closest('[data-user]'); if (us && !e.target.closest('[data-act=follow]')) return global.App.openUser(us.dataset.user);
+      const act = e.target.closest('[data-act]');
+      if (act) {
+        const a = act.dataset.act;
+        if (a === 'like') { const on = UI.toggleLike(vid); if (on) burst(r, innerWidth / 2, innerHeight / 2, true); }
+        else if (a === 'comment') { if (v.allowComments) UI.openComments(vid); else toast('इस वीडियो पर कमेंट बंद हैं'); }
+        else if (a === 'share') UI.openShare(vid);
+        else if (a === 'save') toast(UI.toggleSave(vid) ? 'सेव हो गया 🔖' : 'सेव से हटाया');
+        else if (a === 'follow') { UI.toggleFollow(v.uid); toast('फॉलो किया ✅'); }
+        else if (a === 'mute') { st.settings.muted = !st.settings.muted; S.save(); refreshMute(); }
+        else if (a === 'cap') act.classList.toggle('open');
+        return;
+      }
+      if (e.target.closest('.rail,.info,.mute')) return;
+      const now = Date.now();
+      if (now - lastTap < 280) { clearTimeout(tapTimer); lastTap = 0; if (!S.liked(vid, me.id)) UI.toggleLike(vid, true); burst(r, e.clientX, e.clientY); }
+      else { lastTap = now; tapTimer = setTimeout(() => { const vd = r.__v; if (!vd) return; if (vd.paused) { r.classList.remove('paused'); play(r); } else { vd.pause(); r.classList.add('paused'); } }, 290); }
+    });
+    function burst(r, x, y, center) {
+      const b = r.getBoundingClientRect(), h = document.createElement('div'); h.className = 'heart'; h.textContent = '❤️';
+      h.style.left = (center ? b.width / 2 : x - b.left) + 'px'; h.style.top = (center ? b.height / 2 : y - b.top) + 'px'; r.appendChild(h); setTimeout(() => h.remove(), 850);
+    }
+    if (opts.tabs) root.addEventListener('click', e => {
+      const b = e.target.closest('[data-ft]'); if (!b) return; $$('[data-ft]', root).forEach(x => x.classList.toggle('active', x === b));
+      opts.tab = b.dataset.ft; setList(opts.onTab(b.dataset.ft), 0);
+    });
+    root.__reload = () => setList(opts.onTab ? opts.onTab(opts.tab) : list, 0);
+    root.__pauseAll = () => $$('.reel', feed).forEach(r => r.__v && r.__v.pause());
+    setList(opts.list || [], opts.start || 0);
+    return root;
+  };
+
+  global.UI = UI; global.$ = $; global.$$ = $$; global.esc = esc; global.num = num; global.ago = ago; global.linkify = linkify; global.el = el; global.toast = toast; global.avatar = avatar; global.vbadge = vbadge; global.copyText = copyText;
+})(window);
+
+</script>
+<script>
+/* VYORA screens: auth, home, discover, create, inbox, chat, profile, edit profile, settings. */
+(function (global) {
+  'use strict';
+  const S = Store, App = {};
+  let st, tab = 'home';
+  const roots = {};            // cached tab root elements
+  const FILTERS = [['', 'ओरिजिनल'], ['saturate(1.5) contrast(1.1)', 'वाइविड'], ['sepia(.55) saturate(1.2)', 'विंटेज'], ['grayscale(1)', 'B&W'], ['hue-rotate(-25deg) saturate(1.3) brightness(1.05)', 'वार्म'], ['hue-rotate(35deg) saturate(1.1) brightness(1.02)', 'कूल'], ['contrast(.85) brightness(1.15) saturate(.8)', 'फेड'], ['contrast(1.35) brightness(.9)', 'ड्रामा']];
+
+  /* ================= boot ================= */
+  async function boot() {
+    try { await S.init(); } catch (e) { document.body.innerHTML = '<p style="padding:24px;color:#fff">स्टोरेज शुरू नहीं हो सका: ' + esc(e.message) + '</p>'; return; }
+    st = S.state; applyTheme();
+    $('#tabbar').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) switchTab(b.dataset.tab); });
+    document.addEventListener('vyora:change', () => { updateBadge(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAll(); });
+    if (S.me()) enter(); else authScreen();
+  }
+  function applyTheme() {
+    document.documentElement.dataset.theme = st.settings.theme;
+    document.querySelector('meta[name=theme-color]').content = st.settings.theme === 'light' ? '#f6f6f7' : '#101010';
+  }
+  function pauseAll() { $$('.feed-wrap').forEach(f => f.__pauseAll && f.__pauseAll()); }
+  function enter() { $('#screens').innerHTML = ''; Object.keys(roots).forEach(k => delete roots[k]); $('#tabbar').classList.remove('hidden'); tab = ''; switchTab('home'); updateBadge(); }
+
+  /* ================= tabs ================= */
+  function switchTab(name) {
+    if (name === 'create') return createScreen();
+    UI.closeAllLayers();
+    if (tab === name && name === 'home' && roots.home) { roots.home.__reload && roots.home.__reload(); return; }
+    Object.values(roots).forEach(r => r.classList.add('hidden')); pauseAll();
+    if (name !== 'home' && roots[name]) dropRoot(name);
+    if (!roots[name]) {
+      const node = name === 'home' ? homeScreen() : name === 'discover' ? discoverScreen() : name === 'inbox' ? inboxScreen() : profileScreen(S.me().id, true);
+      node.classList.add('screen'); if (name === 'home') node.classList.add('noscroll'); $('#screens').appendChild(node); roots[name] = node;
+    }
+    roots[name].classList.remove('hidden'); tab = name;
+    $$('#tabbar [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    $('#tabbar').style.background = name === 'home' ? 'rgba(0,0,0,.92)' : '';
+    if (name === 'inbox') markRead();
+  }
+  function dropRoot(name) { const r = roots[name]; if (!r) return; r.__dispose && r.__dispose(); r.remove(); delete roots[name]; }
+  function updateBadge() {
+    const me = S.me(); if (!me) return;
+    const n = st.notifs.filter(x => x.to === me.id && !x.read).length + unreadChats();
+    const b = $('#inboxBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n);
+  }
+  function markRead() { const me = S.me(); st.notifs.forEach(n => { if (n.to === me.id) n.read = true; }); S.save(); updateBadge(); }
+
+  /* ================= auth ================= */
+  function authScreen() {
+    $('#tabbar').classList.add('hidden'); $('#screens').innerHTML = '';
+    let mode = 'login';
+    const n = el(`<div class="screen"><div class="auth"><div class="logo">VYORA</div><div class="center muted">छोटे वीडियो, बड़े सपने ✨</div>
+      <div class="chips" style="justify-content:center;padding:0"><button class="chip active" data-m="login">लॉगिन</button><button class="chip" data-m="signup">नया अकाउंट</button></div>
+      <input id="aName" class="hidden" placeholder="आपका नाम" maxlength="40" autocomplete="name">
+      <input id="aUser" placeholder="यूज़रनेम (जैसे rahul_01)" maxlength="20" autocapitalize="none" autocomplete="username">
+      <input id="aPass" type="password" placeholder="पासवर्ड (कम से कम 6 अक्षर)" autocomplete="current-password">
+      <div class="err" id="aErr"></div><button class="btn block" id="aGo">लॉगिन करें</button>
+      <p class="small muted center">आपका अकाउंट और वीडियो इसी फ़ोन में सेव रहते हैं।<br>डेमो क्रिएटर्स के वीडियो फीड में पहले से मौजूद हैं।</p></div></div>`);
+    $('#screens').appendChild(n);
+    n.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; $$('[data-m]', n).forEach(x => x.classList.toggle('active', x === b)); $('#aName', n).classList.toggle('hidden', mode === 'login'); $('#aGo', n).textContent = mode === 'login' ? 'लॉगिन करें' : 'अकाउंट बनाएँ'; $('#aErr', n).textContent = ''; };
+    const go = async () => {
+      const btn = $('#aGo', n); btn.disabled = true; $('#aErr', n).textContent = '';
+      try { if (mode === 'login') await S.login($('#aUser', n).value, $('#aPass', n).value); else await S.signup($('#aUser', n).value, $('#aName', n).value, $('#aPass', n).value); enter(); }
+      catch (e) { $('#aErr', n).textContent = e.message; btn.disabled = false; }
+    };
+    $('#aGo', n).onclick = go; $('#aPass', n).onkeydown = e => { if (e.key === 'Enter') go(); };
+  }
+
+  /* ================= home / feed ================= */
+  function feedIds(kind) {
+    const me = S.me(), hid = me.hidden || [], now = Date.now();
+    let vs = Object.values(st.videos).filter(v => S.canSee(v, me.id) && !hid.includes(v.id));
+    if (kind === 'following') { const f = S.followingOf(me.id); vs = vs.filter(v => f.includes(v.uid)).sort((a, b) => b.created - a.created); }
+    else vs = vs.map(v => ({ v, s: (S.likesCount(v.id) + (v.views || 0) / 50 + 50) / Math.pow((now - v.created) / 3.6e6 + 2, 0.55) * (0.6 + Math.random() * 0.8) + (v.uid === me.id && now - v.created < 3.6e6 ? 1e6 : 0) })).sort((a, b) => b.s - a.s).map(x => x.v);
+    return vs.map(v => v.id);
+  }
+  function homeScreen() {
+    const f = UI.buildFeed({ tab: 'foryou', tabs: [{ id: 'following', label: 'फॉलोइंग' }, { id: 'foryou', label: 'आपके लिए' }], list: feedIds('foryou'), onTab: feedIds, emptyText: 'अभी कोई वीडियो नहीं।<br>किसी को फॉलो करें या ➕ से अपना वीडियो डालें।' });
+    return f;
+  }
+  App.openFeed = function (ids, start) {
+    const f = UI.buildFeed({ list: ids, start, back: true }); UI.pushScreen(f, { noscroll: true }); f.__onclose = f.__dispose;
+  };
+
+  /* ================= discover / search ================= */
+  function discoverScreen() {
+    let q = '', kind = 'top';
+    const n = el(`<div><div class="searchbar"><input id="sq" type="search" placeholder="वीडियो, यूज़र या #हैशटैग खोजें" autocomplete="off"></div><div class="chips hidden" id="sc">${[['top', 'टॉप'], ['videos', 'वीडियो'], ['users', 'यूज़र'], ['tags', 'हैशटैग']].map(k => `<button class="chip ${k[0] === 'top' ? 'active' : ''}" data-k="${k[0]}">${k[1]}</button>`).join('')}</div><div id="sr"></div></div>`);
+    const out = $('#sr', n), inp = $('#sq', n);
+    const visible = () => Object.values(st.videos).filter(v => S.canSee(v, S.me().id));
+    const gridOf = vs => vs.length ? `<div class="grid">${vs.map(v => `<div class="cell" data-vid="${v.id}" style="background-image:url('${esc(v.thumb || '')}')"><span>▶ ${num(v.views || 0)}</span></div>`).join('')}</div>` : '';
+    const userRow = u => `<button class="item" data-user="${u.id}">${avatar(u, 46)}<div class="grow"><div class="t">${esc(u.username)}${vbadge(u)}</div><div class="s">${esc(u.name)} · ${num(S.followersCount(u.id))} फॉलोअर्स</div></div>${u.id !== S.me().id ? `<span class="btn sm ${S.isFollowing(S.me().id, u.id) ? 'sec' : ''}" data-f="${u.id}">${S.isFollowing(S.me().id, u.id) ? 'फॉलोइंग' : 'फॉलो'}</span>` : ''}</button>`;
+    function tagStats() { const m = {}; visible().forEach(v => (v.tags || []).forEach(t => { m[t] = m[t] || { c: 0, w: 0 }; m[t].c++; m[t].w += (v.views || 0) + 1; })); return Object.entries(m).sort((a, b) => b[1].w - a[1].w); }
+    function render() {
+      const ql = q.trim().toLowerCase().replace(/^#/, ''); $('#sc', n).classList.toggle('hidden', !q.trim());
+      if (!q.trim()) {
+        const tags = tagStats().slice(0, 8), sug = Object.values(st.users).filter(u => u.id !== S.me().id && !S.isFollowing(S.me().id, u.id) && !S.isBlocked(S.me().id, u.id)).sort((a, b) => S.followersCount(b.id) - S.followersCount(a.id)).slice(0, 5);
+        out.innerHTML = `<div class="sectitle">🔥 ट्रेंडिंग हैशटैग</div><div class="list">${tags.map((t, i) => `<button class="item trend" data-tag="${esc(t[0])}"><span class="n">${i + 1}</span><div class="grow"><div class="t">#${esc(t[0])}</div><div class="s">${t[1].c} वीडियो · ${num(t[1].w)} व्यूज़</div></div></button>`).join('') || '<div class="empty">अभी कोई ट्रेंड नहीं।</div>'}</div>${sug.length ? `<div class="sectitle">आपके लिए सुझाव</div><div class="list">${sug.map(userRow).join('')}</div>` : ''}<div class="sectitle">एक्सप्लोर</div>${gridOf(visible().sort((a, b) => (b.views || 0) - (a.views || 0)))}`;
+        return;
+      }
+      const vids = visible().filter(v => v.caption.toLowerCase().includes(ql) || (v.tags || []).some(t => t.includes(ql)) || (st.users[v.uid] && st.users[v.uid].username.includes(ql))).sort((a, b) => S.likesCount(b.id) - S.likesCount(a.id));
+      const users = Object.values(st.users).filter(u => !S.isBlocked(S.me().id, u.id) && (u.username.toLowerCase().includes(ql) || u.name.toLowerCase().includes(ql))).sort((a, b) => S.followersCount(b.id) - S.followersCount(a.id));
+      const tags = tagStats().filter(t => t[0].includes(ql));
+      const tagHtml = `<div class="list">${tags.map(t => `<button class="item trend" data-tag="${esc(t[0])}"><span class="n">#</span><div class="grow"><div class="t">#${esc(t[0])}</div><div class="s">${t[1].c} वीडियो</div></div></button>`).join('')}</div>`;
+      let h = '';
+      if (kind === 'top') h = (users.length ? `<div class="sectitle">यूज़र</div><div class="list">${users.slice(0, 3).map(userRow).join('')}</div>` : '') + (tags.length ? `<div class="sectitle">हैशटैग</div>${tagHtml}` : '') + (vids.length ? `<div class="sectitle">वीडियो</div>${gridOf(vids)}` : '');
+      else if (kind === 'videos') h = gridOf(vids); else if (kind === 'users') h = `<div class="list">${users.map(userRow).join('')}</div>`; else h = tagHtml;
+      out.innerHTML = h || '<div class="empty"><b>🔍</b>"' + esc(q) + '" के लिए कुछ नहीं मिला।</div>';
+    }
+    let tm; inp.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { q = inp.value; render(); }, 180); };
+    n.addEventListener('click', e => {
+      const k = e.target.closest('[data-k]'); if (k) { kind = k.dataset.k; $$('[data-k]', n).forEach(x => x.classList.toggle('active', x === k)); return render(); }
+      const f = e.target.closest('[data-f]'); if (f) { e.stopPropagation(); UI.toggleFollow(f.dataset.f); return render(); }
+      const t = e.target.closest('[data-tag]'); if (t) return App.openTag(t.dataset.tag);
+      const u = e.target.closest('[data-user]'); if (u) return App.openUser(u.dataset.user);
+      const c = e.target.closest('[data-vid]'); if (c) { const ids = $$('[data-vid]', out).map(x => x.dataset.vid); App.openFeed(ids, ids.indexOf(c.dataset.vid)); }
+    });
+    n.__setQuery = v => { inp.value = v; q = v; render(); };
+    render(); return n;
+  }
+  App.openTag = function (tag) {
+    const me = S.me(), ids = Object.values(st.videos).filter(v => (v.tags || []).includes(tag) && S.canSee(v, me.id)).sort((a, b) => S.likesCount(b.id) - S.likesCount(a.id)).map(v => v.id);
+    const n = el(`<div>${UI.topbar('#' + tag)}<div class="pad" style="padding-bottom:4px"><b style="font-size:20px">#${esc(tag)}</b><div class="muted small">${ids.length} वीडियो</div></div>${ids.length ? `<div class="grid">${ids.map(i => `<div class="cell" data-vid="${i}" style="background-image:url('${esc(st.videos[i].thumb || '')}')"><span>▶ ${num(st.videos[i].views || 0)}</span></div>`).join('')}</div>` : '<div class="empty"><b>#️⃣</b>इस हैशटैग पर कोई वीडियो नहीं।</div>'}</div>`);
+    n.onclick = e => { const c = e.target.closest('[data-vid]'); if (c) App.openFeed(ids, ids.indexOf(c.dataset.vid)); };
+    UI.pushScreen(n);
+  };
+
+  /* ================= create / upload ================= */
+  function createScreen() {
+    let file = null, filter = '', objUrl = '', posting = false;
+    const n = el(`<div>${UI.topbar('नया वीडियो')}<div class="pad"><div id="pick">
+      <label class="drop"><b>🎬</b><div style="font-weight:700;margin:8px 0 2px">गैलरी से वीडियो चुनें</div><div class="small muted">MP4 / WebM / MOV · 3 मिनट तक · 300MB तक</div><input id="fv" type="file" accept="video/*" hidden></label></div>
+      <div id="edit" class="hidden"><div class="cpreview"><video id="pv" playsinline loop muted autoplay></video></div>
+      <div class="filters" id="flt"></div>
+      <div class="field"><label>कैप्शन (#हैशटैग और @यूज़र चलेंगे)</label><textarea id="cap" rows="3" maxlength="200" placeholder="इस वीडियो के बारे में कुछ लिखें…"></textarea><div class="small muted" style="text-align:right"><span id="cc">0</span>/200</div></div>
+      <div class="field"><label>कौन देख सकता है?</label><select id="pr"><option value="public">🌍 सब लोग</option><option value="followers">👥 सिर्फ़ फॉलोअर्स</option><option value="private">🔒 सिर्फ़ मैं</option></select></div>
+      <div class="row field"><div class="grow"><b>कमेंट की अनुमति</b><div class="small muted">बंद करने पर कोई कमेंट नहीं कर पाएगा</div></div><label class="switch"><input type="checkbox" id="ac" checked><i></i></label></div>
+      <div class="bar hidden" id="pb"><i></i></div><div class="err" id="ce"></div>
+      <div class="row"><button class="btn sec grow" id="rs">दूसरा चुनें</button><button class="btn grow" id="post">पोस्ट करें 🚀</button></div></div></div></div>`);
+    const pv = $('#pv', n);
+    $('#flt', n).innerHTML = FILTERS.map((f, i) => `<button data-f="${i}" class="${i === 0 ? 'active' : ''}"><i style="background-color:#555;filter:${f[0] || 'none'};background-image:linear-gradient(135deg,#ff3155,#ffb347,#3aa0ff)"></i>${f[1]}</button>`).join('');
+    function choose(f) {
+      if (!f) return; if (!f.type.startsWith('video/')) { toast('कृपया वीडियो फ़ाइल चुनें'); return; }
+      if (f.size > 300 * 1048576) { toast('वीडियो 300MB से छोटा होना चाहिए'); return; }
+      file = f; if (objUrl) URL.revokeObjectURL(objUrl); objUrl = URL.createObjectURL(f); pv.src = objUrl; pv.style.filter = filter;
+      $('#pick', n).classList.add('hidden'); $('#edit', n).classList.remove('hidden');
+      pv.onloadedmetadata = () => { if (pv.duration > 181) { $('#ce', n).textContent = 'वीडियो 3 मिनट से लंबा है; कृपया छोटा वीडियो चुनें।'; $('#post', n).disabled = true; } else { $('#ce', n).textContent = ''; $('#post', n).disabled = false; } };
+      pv.onerror = () => { $('#ce', n).textContent = 'यह वीडियो फ़ॉर्मैट इस फ़ोन पर चल नहीं रहा।'; $('#post', n).disabled = true; };
+    }
+    $('#fv', n).onchange = e => choose(e.target.files[0]); 
+    $('#rs', n).onclick = () => { file = null; pv.removeAttribute('src'); $('#edit', n).classList.add('hidden'); $('#pick', n).classList.remove('hidden'); $('#fv', n).value = ''; };
+    $('#flt', n).onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = FILTERS[+b.dataset.f][0]; pv.style.filter = filter; $$('#flt button', n).forEach(x => x.classList.toggle('active', x === b)); };
+    $('#cap', n).oninput = e => { $('#cc', n).textContent = e.target.value.length; };
+    $('#post', n).onclick = async () => {
+      if (!file || posting) return; posting = true; const btn = $('#post', n), bar = $('#pb', n); btn.disabled = true; bar.classList.remove('hidden');
+      const set = p => { $('i', bar).style.width = p + '%'; };
+      try {
+        set(15); const thumb = await UI.makeThumb(pv, filter); set(45);
+        const me = S.me(), id = S.uid('v_'), cap = $('#cap', n).value.trim();
+        await S.putVideoBlob(id, file); set(85);
+        st.videos[id] = { id, uid: me.id, caption: cap, tags: S.extractTags(cap), created: Date.now(), privacy: $('#pr', n).value, allowComments: $('#ac', n).checked, filter, src: '', thumb, views: 0, seedLikes: 0, shares: 0, music: 'मूल ऑडियो • ' + me.name, duration: pv.duration || 0 };
+        st.likes[id] = []; S.extractMentions(cap).forEach(nm => { const u = S.userByName(nm); if (u) S.notify(u.id, me.id, 'mention', id, cap); });
+        await S.saveNow(); set(100); toast('वीडियो पोस्ट हो गया 🎉');
+        UI.back(); dropRoot('home'); dropRoot('me'); setTimeout(() => switchTab('me'), 60);
+      } catch (e) { console.error(e); $('#ce', n).textContent = 'सेव नहीं हो सका (स्टोरेज भरा हो सकता है): ' + (e.message || e); btn.disabled = false; posting = false; bar.classList.add('hidden'); }
+    };
+    n.__onclose = () => { if (objUrl) URL.revokeObjectURL(objUrl); };
+    UI.pushScreen(n);
+  }
+
+  /* ================= inbox ================= */
+  const ckey = (a, b) => [a, b].sort().join('|');
+  const unreadChats = () => { const me = S.me(); return me ? Object.keys(st.chats).filter(k => k.split('|').includes(me.id)).reduce((n, k) => n + st.chats[k].filter(m => m.from !== me.id && !m.read).length, 0) : 0; };
+  App.sendChat = function (to, payload) {
+    const me = S.me(), k = ckey(me.id, to); (st.chats[k] = st.chats[k] || []).push(Object.assign({ id: S.uid('m'), from: me.id, at: Date.now(), read: false }, payload)); S.save();
+  };
+  function notifText(nf) {
+    return ({ like: 'ने आपका वीडियो लाइक किया ❤️', comment: 'ने कमेंट किया: ', reply: 'ने आपके कमेंट का जवाब दिया: ', mention: 'ने आपको मेंशन किया: ', follow: 'ने आपको फॉलो करना शुरू किया', clike: 'ने आपका कमेंट लाइक किया' })[nf.type] + (nf.text ? esc(nf.text.slice(0, 80)) : '');
+  }
+  function inboxScreen() {
+    let sub = 'act'; const me = S.me();
+    const n = el(`<div><div class="topbar"><h1>इनबॉक्स</h1></div><div class="chips" style="padding-top:10px"><button class="chip active" data-s="act">🔔 एक्टिविटी</button><button class="chip" data-s="msg">✉️ मैसेज</button></div><div id="ib"></div></div>`);
+    const out = $('#ib', n);
+    function render() {
+      if (sub === 'act') {
+        const items = st.notifs.filter(x => x.to === me.id && st.users[x.from] && !S.isBlocked(me.id, x.from));
+        out.innerHTML = items.length ? `<div class="list">${items.slice(0, 100).map(nf => { const u = st.users[nf.from], v = nf.vid && st.videos[nf.vid]; return `<div class="item" data-n="${nf.id}" style="cursor:pointer" ${nf.type === 'follow' ? `data-user="${u.id}"` : `data-vid="${nf.vid || ''}"`}>${avatar(u, 46)}<div class="grow"><div><b>${esc(u.username)}</b> ${notifText(nf)}</div><div class="s">${ago(nf.created)}</div></div>${v && v.thumb ? `<span style="width:42px;height:56px;border-radius:6px;background:center/cover url('${esc(v.thumb)}')"></span>` : nf.type === 'follow' ? `<span class="btn sm ${S.isFollowing(me.id, u.id) ? 'sec' : ''}" data-f="${u.id}">${S.isFollowing(me.id, u.id) ? 'फॉलोइंग' : 'फॉलो बैक'}</span>` : ''}</div>`; }).join('')}</div>` : '<div class="empty"><b>🔔</b>अभी कोई नई एक्टिविटी नहीं।<br>वीडियो डालें, लोग लाइक-कमेंट करेंगे!</div>';
+      } else {
+        const keys = Object.keys(st.chats).filter(k => k.split('|').includes(me.id)).sort((a, b) => st.chats[b].at(-1).at - st.chats[a].at(-1).at);
+        out.innerHTML = `<div style="padding:4px 16px 10px"><button class="btn sm block" data-newchat>✏️ नया मैसेज</button></div>` + (keys.length ? `<div class="list">${keys.map(k => { const oid = k.split('|').find(x => x !== me.id), u = st.users[oid]; if (!u) return ''; const last = st.chats[k].at(-1), un = st.chats[k].filter(m => m.from !== me.id && !m.read).length; return `<button class="item" data-chat="${oid}">${avatar(u, 50)}<div class="grow"><div class="t">${esc(u.name)}</div><div class="s">${last.from === me.id ? 'आप: ' : ''}${last.vid ? '🎬 वीडियो' : esc((last.text || '').slice(0, 40))} · ${ago(last.at)}</div></div>${un ? `<span class="unread"></span>` : ''}</button>`; }).join('')}</div>` : '<div class="empty"><b>✉️</b>अभी कोई मैसेज नहीं।</div>');
+      }
+    }
+    n.addEventListener('click', e => {
+      const s = e.target.closest('[data-s]'); if (s) { sub = s.dataset.s; $$('[data-s]', n).forEach(x => x.classList.toggle('active', x === s)); return render(); }
+      const f = e.target.closest('[data-f]'); if (f) { e.stopPropagation(); UI.toggleFollow(f.dataset.f); return render(); }
+      if (e.target.closest('[data-newchat]')) return UI.pickUser('नया मैसेज', uid => App.openChat(uid));
+      const c = e.target.closest('[data-chat]'); if (c) return App.openChat(c.dataset.chat);
+      const u = e.target.closest('[data-user]'); if (u) return App.openUser(u.dataset.user);
+      const v = e.target.closest('[data-vid]'); if (v && v.dataset.vid && st.videos[v.dataset.vid]) App.openFeed([v.dataset.vid], 0);
+    });
+    document.addEventListener('vyora:change', () => { if (n.isConnected) render(); });
+    render(); return n;
+  }
+  App.openChat = function (oid) {
+    const me = S.me(), u = st.users[oid]; if (!u) return; const k = ckey(me.id, oid);
+    const n = el(`<div class="chat" style="height:100%;position:absolute;inset:0">${UI.topbar(u.name)}<div class="msgs" id="mg"></div>${u.demo ? '<div class="small muted center" style="padding:4px">यह डेमो क्रिएटर अकाउंट है — जवाब नहीं देगा।</div>' : ''}<div class="sf" style="padding:10px 12px;display:flex;gap:8px;border-top:1px solid var(--line)"><input id="mi" maxlength="500" placeholder="मैसेज लिखें…" autocomplete="off"><button class="btn" id="ms">भेजें</button></div></div>`);
+    const box = $('#mg', n);
+    function render() {
+      (st.chats[k] || []).forEach(m => { if (m.from !== me.id) m.read = true; });
+      box.innerHTML = (st.chats[k] || []).map(m => { const v = m.vid && st.videos[m.vid]; return `<div class="msg ${m.from === me.id ? 'me' : ''}">${m.vid ? (v ? `<span class="vc" data-vid="${v.id}" style="background-image:url('${esc(v.thumb || '')}');cursor:pointer"></span>` : '<i>वीडियो हट चुका है</i>') : esc(m.text)}<time>${ago(m.at)}</time></div>`; }).join('') || '<div class="empty">बातचीत शुरू करें 👋</div>';
+      box.scrollTop = box.scrollHeight; S.save(); updateBadge();
+    }
+    const send = () => { const i = $('#mi', n), t = i.value.trim(); if (!t) return; App.sendChat(oid, { text: t }); i.value = ''; render(); };
+    $('#ms', n).onclick = send; $('#mi', n).onkeydown = e => { if (e.key === 'Enter') send(); };
+    box.onclick = e => { const v = e.target.closest('[data-vid]'); if (v) App.openFeed([v.dataset.vid], 0); };
+    UI.pushScreen(n, { noscroll: true }); render();
+  };
+
+  /* ================= profile ================= */
+  App.openUser = function (id) {
+    if (!st.users[id]) return toast('यह अकाउंट अब मौजूद नहीं है'); if (id === S.me().id && roots.me) { UI.closeAllLayers(); return switchTab('me'); }
+    UI.pushScreen(profileScreen(id, false));
+  };
+  App.openUserByName = function (nm) { const u = S.userByName(nm); u ? App.openUser(u.id) : toast('@' + nm + ' नहीं मिला'); };
+
+  function profileScreen(uid, isTab) {
+    const me = S.me(), mine = uid === me.id; let ptab = 'videos';
+    const n = el(`<div><div id="pt"></div><div id="ph"></div><div class="ptabs" id="pbar"></div><div id="pg"></div></div>`);
+    function vids(kind) {
+      const all = Object.values(st.videos);
+      if (kind === 'videos') return all.filter(v => v.uid === uid && S.canSee(v, me.id) && v.privacy !== 'private').sort((a, b) => b.created - a.created);
+      if (kind === 'private') return all.filter(v => v.uid === uid && v.privacy === 'private').sort((a, b) => b.created - a.created);
+      if (kind === 'liked') return all.filter(v => S.liked(v.id, me.id) && S.canSee(v, me.id)).sort((a, b) => b.created - a.created);
+      return (st.saves[me.id] || []).map(i => st.videos[i]).filter(v => v && S.canSee(v, me.id)).reverse();
+    }
+    function render() {
+      const u = st.users[uid]; if (!u) { UI.back(); return; }
+      const fol = S.isFollowing(me.id, uid), blocked = me.blocked.includes(uid), lockedAcc = u.private && !mine && !fol;
+      $('#pt', n).innerHTML = isTab ? `<div class="topbar"><span class="ib"></span><h1>@${esc(u.username)}</h1><div class="rt"><button class="ib" data-settings aria-label="सेटिंग्स">⚙️</button></div></div>` : `<div class="topbar"><button class="ib" data-back>‹</button><h1>@${esc(u.username)}</h1><div class="rt">${mine ? '' : '<button class="ib" data-more>⋯</button>'}</div></div>`;
+      $('#ph', n).innerHTML = `<div class="ph">${mine ? `<button data-dp aria-label="फोटो बदलें" style="position:relative;display:block;margin:0 auto 10px;width:96px">${avatar(u, 96).replace('class="avatar"', 'class="avatar" style="margin:0"')}<span style="position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:15px;border:2px solid var(--bg)">📷</span></button>` : avatar(u, 96)}
+        <div class="un">${esc(u.name)}${vbadge(u)}</div><div class="muted small">@${esc(u.username)}${u.private ? ' · 🔒 प्राइवेट' : ''}</div>
+        <div class="stats"><button data-fl="following"><b>${num(S.followingOf(uid).length)}</b><span>फॉलोइंग</span></button><button data-fl="followers"><b>${num(S.followersCount(uid))}</b><span>फॉलोअर्स</span></button><button><b>${num(S.totalLikesOfUser(uid))}</b><span>लाइक्स</span></button></div>
+        <div class="actions">${mine ? '<button class="btn sec" data-edit>प्रोफाइल एडिट करें</button><button class="btn sec" data-share>प्रोफाइल शेयर</button>' : blocked ? '<button class="btn sec" data-block>अनब्लॉक करें</button>' : `<button class="btn ${fol ? 'sec' : ''}" data-follow style="min-width:130px">${fol ? 'फॉलोइंग ✓' : 'फॉलो करें'}</button><button class="btn sec" data-msg>मैसेज</button>`}</div>
+        ${u.bio ? `<div class="bio">${linkify(u.bio)}</div>` : ''}${u.link ? `<div style="margin-top:6px"><a href="${esc(/^https?:\/\//i.test(u.link) ? u.link : 'https://' + u.link)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(u.link.replace(/^https?:\/\//i, ''))}</a></div>` : ''}</div>`;
+      const tabs = mine ? [['videos', '🎞️'], ['liked', '❤️'], ['saved', '🔖'], ['private', '🔒']] : [['videos', '🎞️']];
+      $('#pbar', n).innerHTML = tabs.map(t => `<button data-pt="${t[0]}" class="${ptab === t[0] ? 'active' : ''}">${t[1]}</button>`).join('');
+      const g = $('#pg', n);
+      if (blocked) g.innerHTML = '<div class="empty"><b>🚫</b>आपने इस अकाउंट को ब्लॉक किया है।</div>';
+      else if (lockedAcc) g.innerHTML = '<div class="empty"><b>🔒</b>यह अकाउंट प्राइवेट है।<br>वीडियो देखने के लिए फॉलो करें।</div>';
+      else { const list = vids(ptab); g.innerHTML = list.length ? `<div class="grid">${list.map(v => `<div class="cell" data-vid="${v.id}" style="background-image:url('${esc(v.thumb || '')}')"><span>▶ ${num(v.views || 0)}</span>${v.privacy === 'followers' ? '<em>👥</em>' : v.privacy === 'private' ? '<em>🔒</em>' : ''}</div>`).join('')}</div>` : `<div class="empty"><b>${ptab === 'videos' ? '🎞️' : ptab === 'liked' ? '❤️' : ptab === 'saved' ? '🔖' : '🔒'}</b>${mine && ptab === 'videos' ? 'आपने अभी कोई वीडियो नहीं डाला।<br>नीचे ➕ दबाएँ!' : 'यहाँ अभी कुछ नहीं है।'}</div>`; }
+    }
+    n.addEventListener('click', async e => {
+      const t = e.target, q = s => t.closest(s);
+      if (q('[data-settings]')) return settingsScreen();
+      if (q('[data-edit]')) return editProfile();
+      if (q('[data-dp]')) return changeDP(render);
+      if (q('[data-follow]')) { const on = UI.toggleFollow(uid); toast(on ? 'फॉलो किया ✅' : 'अनफॉलो किया'); return render(); }
+      if (q('[data-msg]')) return App.openChat(uid);
+      if (q('[data-share]')) { const l = 'vyora://user/' + st.users[uid].username; try { if (navigator.share) await navigator.share({ text: 'VYORA पर मुझे फॉलो करें: @' + st.users[uid].username }); else toast(await copyText(l) ? 'लिंक कॉपी हो गया' : 'शेयर उपलब्ध नहीं'); } catch (_) {} return; }
+      if (q('[data-more]')) return UI.menu('@' + st.users[uid].username, [{ icon: '🚫', label: me.blocked.includes(uid) ? 'अनब्लॉक' : 'ब्लॉक करें', danger: true, fn: () => toggleBlock(uid, render) }, { icon: '🚩', label: 'रिपोर्ट करें', fn() { st.reports.push({ user: uid, by: me.id, at: Date.now() }); S.save(); toast('रिपोर्ट मिल गई'); } }]);
+      if (q('[data-block]')) return toggleBlock(uid, render);
+      const fl = q('[data-fl]'); if (fl && fl.dataset.fl) return userList(uid, fl.dataset.fl);
+      const pt = q('[data-pt]'); if (pt) { ptab = pt.dataset.pt; return render(); }
+      const c = q('[data-vid]'); if (c) { const ids = $$('[data-vid]', $('#pg', n)).map(x => x.dataset.vid); App.openFeed(ids, ids.indexOf(c.dataset.vid)); }
+    });
+    document.addEventListener('vyora:change', () => { if (n.isConnected) render(); });
+    render(); return n;
+  }
+  async function toggleBlock(uid, done) {
+    const me = S.me(), u = st.users[uid];
+    if (me.blocked.includes(uid)) { me.blocked = me.blocked.filter(x => x !== uid); S.save(); toast('अनब्लॉक किया'); return done && done(); }
+    if (!await UI.confirm('@' + u.username + ' को ब्लॉक करें?', 'वे आपके वीडियो नहीं देख पाएँगे और न ही आपको फॉलो या मैसेज कर पाएँगे।', 'ब्लॉक करें', true)) return;
+    me.blocked.push(uid); st.follows[me.id] = (st.follows[me.id] || []).filter(x => x !== uid); st.follows[uid] = (st.follows[uid] || []).filter(x => x !== me.id); S.save(); toast('ब्लॉक कर दिया'); done && done();
+  }
+  function userList(uid, kind) {
+    const me = S.me(), ids = (kind === 'following' ? S.followingOf(uid) : S.followersOf(uid)).filter(i => st.users[i] && !S.isBlocked(me.id, i));
+    const sh = UI.sheet(kind === 'following' ? 'फॉलोइंग' : 'फॉलोअर्स', '', { tall: true });
+    const render = () => { sh.body.innerHTML = ids.length ? `<div class="list">${ids.map(i => { const u = st.users[i]; return `<div class="item" data-user="${i}" style="cursor:pointer">${avatar(u, 44)}<div class="grow"><div class="t">${esc(u.username)}${vbadge(u)}</div><div class="s">${esc(u.name)}</div></div>${i !== me.id ? `<span class="btn sm ${S.isFollowing(me.id, i) ? 'sec' : ''}" data-f="${i}">${S.isFollowing(me.id, i) ? 'फॉलोइंग' : 'फॉलो'}</span>` : ''}</div>`; }).join('')}</div>` : `<div class="empty"><b>👥</b>${kind === 'following' ? 'अभी किसी को फॉलो नहीं किया।' : (S.followersCount(uid) ? 'ये फॉलोअर्स डेमो आँकड़े हैं।' : 'अभी कोई फॉलोअर नहीं।')}</div>`; };
+    render();
+    sh.body.onclick = e => { const f = e.target.closest('[data-f]'); if (f) { UI.toggleFollow(f.dataset.f); return render(); } const u = e.target.closest('[data-user]'); if (u) { sh.close(); setTimeout(() => App.openUser(u.dataset.user), 90); } };
+  }
+
+  /* ---------- DP change ---------- */
+  function changeDP(after) {
+    const me = S.me(), inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    const items = [{ icon: '🖼️', label: 'गैलरी से फोटो चुनें', fn: () => inp.click() }];
+    if (me.avatar) items.push({ icon: '🗑️', label: 'फोटो हटाएँ', danger: true, fn() { me.avatar = ''; S.save(); toast('फोटो हटा दी'); after && after(); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'profile' } })); } });
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const data = await UI.cropAvatar(f); if (data) { me.avatar = data; S.save(); toast('प्रोफाइल फोटो बदल गई ✅'); after && after(); document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'profile' } })); } };
+    UI.menu('प्रोफाइल फोटो', items);
+  }
+  App.changeDP = changeDP;
+
+  function editProfile() {
+    const me = S.me();
+    const n = el(`<div>${UI.topbar('प्रोफाइल एडिट करें', '<button id="sv" style="font-weight:700;color:var(--pink)">सेव</button>')}<div class="pad">
+      <div class="center"><button data-dp style="position:relative">${avatar(me, 96)}<span style="position:absolute;inset:0;border-radius:50%;background:#0006;display:grid;place-items:center;font-size:26px">📷</span></button><div class="small muted" style="margin-top:6px">फोटो बदलें</div></div>
+      <div class="field"><label>नाम</label><input id="en" maxlength="40" value="${esc(me.name)}"></div>
+      <div class="field"><label>यूज़रनेम</label><input id="eu" maxlength="20" autocapitalize="none" value="${esc(me.username)}"></div>
+      <div class="field"><label>बायो</label><textarea id="eb" rows="3" maxlength="120">${esc(me.bio)}</textarea></div>
+      <div class="field"><label>लिंक (वैकल्पिक)</label><input id="el" maxlength="100" placeholder="example.com" value="${esc(me.link)}"></div><div class="err" id="ee"></div></div></div>`);
+    n.onclick = e => { if (e.target.closest('[data-dp]')) changeDP(() => { $('[data-dp]', n).firstElementChild.src = S.avatarOf(me); }); };
+    $('#sv', n).onclick = () => {
+      const un = $('#eu', n).value.trim().toLowerCase(), name = $('#en', n).value.trim();
+      if (!name) return $('#ee', n).textContent = 'नाम खाली नहीं हो सकता।';
+      if (!S.USER_RE.test(un)) return $('#ee', n).textContent = 'यूज़रनेम 3–20 अक्षर: a-z, 0-9, _ और . ही चलेंगे।';
+      const ex = S.userByName(un); if (ex && ex.id !== me.id) return $('#ee', n).textContent = 'यह यूज़रनेम पहले से लिया जा चुका है।';
+      me.username = un; me.name = name.slice(0, 40); me.bio = $('#eb', n).value.trim(); me.link = $('#el', n).value.trim(); S.save();
+      document.dispatchEvent(new CustomEvent('vyora:change', { detail: { type: 'profile' } })); toast('प्रोफाइल सेव हो गई ✅'); UI.back();
+    };
+    UI.pushScreen(n);
+  }
+
+  /* ================= settings ================= */
+  function settingsScreen() {
+    const me = S.me(), sw = (id, on) => `<label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><i></i></label>`;
+    const n = el(`<div>${UI.topbar('सेटिंग्स')}
+      <div class="sectitle">अकाउंट</div><div class="list">
+      <button class="item" data-a="edit"><span>✏️</span><span class="t grow">प्रोफाइल एडिट करें</span>›</button>
+      <button class="item" data-a="dp"><span>📷</span><span class="t grow">प्रोफाइल फोटो बदलें</span>›</button>
+      <button class="item" data-a="pass"><span>🔑</span><span class="t grow">पासवर्ड बदलें</span>›</button></div>
+      <div class="sectitle">प्राइवेसी</div><div class="list">
+      <div class="item"><span>🔒</span><div class="grow"><div class="t">प्राइवेट अकाउंट</div><div class="s">सिर्फ़ फॉलोअर्स आपके वीडियो देख पाएँगे</div></div>${sw('sPriv', me.private)}</div>
+      <button class="item" data-a="blocked"><span>🚫</span><span class="t grow">ब्लॉक किए गए अकाउंट (${me.blocked.length})</span>›</button></div>
+      <div class="sectitle">ऐप</div><div class="list">
+      <div class="item"><span>🌙</span><div class="grow t">डार्क थीम</div>${sw('sDark', st.settings.theme === 'dark')}</div>
+      <div class="item"><span>🔇</span><div class="grow"><div class="t">वीडियो बिना आवाज़ शुरू करें</div></div>${sw('sMute', st.settings.muted)}</div>
+      <div class="item"><span>📶</span><div class="grow"><div class="t">डेटा सेवर</div><div class="s">वीडियो कम प्रीलोड होंगे</div></div>${sw('sData', st.settings.dataSaver)}</div></div>
+      <div class="sectitle">डेटा</div><div class="list">
+      <button class="item" data-a="export"><span>📦</span><span class="t grow">मेरा डेटा एक्सपोर्ट करें (JSON)</span>›</button>
+      <button class="item" data-a="reset"><span>♻️</span><span class="t grow">डेमो डेटा रीसेट (सब कुछ मिटेगा)</span>›</button></div>
+      <div class="sectitle">अकाउंट कार्रवाई</div><div class="list">
+      <button class="item" data-a="logout"><span>🚪</span><span class="t grow">लॉग आउट</span></button>
+      <button class="item" data-a="delete" style="color:#ff5b5b"><span>🗑️</span><span class="t grow">अकाउंट हमेशा के लिए डिलीट करें</span></button></div>
+      <p class="small muted center" style="padding:20px">VYORA v1.0 · डेटा इसी डिवाइस में सेव है</p></div>`);
+    $('#sPriv', n).onchange = e => { me.private = e.target.checked; S.save(); toast(me.private ? 'अकाउंट प्राइवेट हुआ' : 'अकाउंट पब्लिक हुआ'); };
+    $('#sDark', n).onchange = e => { st.settings.theme = e.target.checked ? 'dark' : 'light'; S.save(); applyTheme(); };
+    $('#sMute', n).onchange = e => { st.settings.muted = e.target.checked; S.save(); };
+    $('#sData', n).onchange = e => { st.settings.dataSaver = e.target.checked; S.save(); };
+    n.addEventListener('click', async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      if (a === 'edit') editProfile(); else if (a === 'dp') changeDP();
+      else if (a === 'pass') passDialog();
+      else if (a === 'blocked') blockedList();
+      else if (a === 'export') {
+        const mine = { profile: { ...me, pwHash: undefined, salt: undefined }, videos: Object.values(st.videos).filter(v => v.uid === me.id).map(v => ({ ...v, thumb: undefined })), comments: Object.values(st.comments).filter(c => c.uid === me.id), following: S.followingOf(me.id) };
+        const blob = new Blob([JSON.stringify(mine, null, 2)], { type: 'application/json' }), f = new File([blob], 'vyora-data.json', { type: 'application/json' });
+        try { if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] }); else { const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); } } catch (_) {}
+      }
+      else if (a === 'reset') { if (await UI.confirm('सब कुछ रीसेट करें?', 'सभी अकाउंट, वीडियो, कमेंट और मैसेज मिट जाएँगे।', 'रीसेट', true)) { await S.resetAll(); st = S.state; applyTheme(); UI.closeAllLayers(); authScreen(); } }
+      else if (a === 'logout') { if (await UI.confirm('लॉग आउट करें?', 'आप दोबारा लॉगिन कर सकते हैं।', 'लॉग आउट')) { await S.logout(); UI.closeAllLayers(); authScreen(); } }
+      else if (a === 'delete') { if (await UI.confirm('अकाउंट डिलीट करें?', 'आपके वीडियो, कमेंट और मैसेज हमेशा के लिए हट जाएँगे। यह वापस नहीं हो सकता।', 'डिलीट करें', true)) { await S.deleteAccount(); UI.closeAllLayers(); authScreen(); toast('अकाउंट डिलीट हो गया'); } }
+    });
+    UI.pushScreen(n);
+  }
+  function passDialog() {
+    const sh = UI.sheet('पासवर्ड बदलें', `<div class="pad"><div class="field"><label>पुराना पासवर्ड</label><input id="p1" type="password" autocomplete="current-password"></div><div class="field"><label>नया पासवर्ड</label><input id="p2" type="password" autocomplete="new-password"></div><div class="err" id="pe"></div><button class="btn block" id="pg">बदलें</button></div>`);
+    $('#pg', sh.el).onclick = async () => { try { await S.changePassword($('#p1', sh.el).value, $('#p2', sh.el).value); toast('पासवर्ड बदल गया ✅'); sh.close(); } catch (e) { $('#pe', sh.el).textContent = e.message; } };
+  }
+  function blockedList() {
+    const me = S.me(), sh = UI.sheet('ब्लॉक किए गए', '');
+    const render = () => { sh.body.innerHTML = me.blocked.length ? `<div class="list">${me.blocked.map(i => st.users[i] ? `<div class="item">${avatar(st.users[i], 42)}<div class="grow t">@${esc(st.users[i].username)}</div><button class="btn sm sec" data-ub="${i}">अनब्लॉक</button></div>` : '').join('')}</div>` : '<div class="empty"><b>✅</b>कोई ब्लॉक किया हुआ अकाउंट नहीं।</div>'; };
+    render(); sh.body.onclick = e => { const b = e.target.closest('[data-ub]'); if (!b) return; me.blocked = me.blocked.filter(x => x !== b.dataset.ub); S.save(); render(); };
+  }
+
+  global.App = App;
+  boot();
+})(window);
+
+</script>
+</body>
+</html>
